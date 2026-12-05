@@ -1,5 +1,5 @@
-github.com/standard-webhooks/standard-webhooks/libraries v1.4.1 h1:XX7qizJBVJ3tk4h+0I/AYjwYPS5AFE42a2wuB8xzvdU=
-github.com/standard-webhooks/standard-webhooks/libraries v1.4.1/go.mod h1:L1MQhA6x4dn9r007T033lsaZMv9EmBAdXyU/+EF40fo=
+github.com/standard-webhooks/standard-webhooks/libraries v1.4.2 h1:A7/FofTuJ/zL1oZaw+K4BzGafKMcf3lg1gy6YWF8gPM=
+github.com/standard-webhooks/standard-webhooks/libraries v1.4.2/go.mod h1:L1MQhA6x4dn9r007T033lsaZMv9EmBAdXyU/+EF40fo=
 github.com/tidwall/gjson v1.14.2/go.mod h1:/wbyibRr2FHMks5tjHJ5F8dMZh3AcwJEMf5vlfC0lxk=
 github.com/tidwall/gjson v1.18.0 h1:FIDeeyB800efLX89e5a8Y0BNH+LOngJyGrIWxG2FKQY=
 github.com/tidwall/gjson v1.18.0/go.mod h1:/wbyibRr2FHMks5tjHJ5F8dMZh3AcwJEMf5vlfC0lxk=
