@@ -208,7 +208,7 @@ func (r webhookDetailsJSON) RawJSON() string {
 }
 
 type WebhookGetSecretResponse struct {
-	Secret string                       `json:"secret" api:"required"`
+	Secret string                       `json:"secret" api:"required" format:"password"`
 	JSON   webhookGetSecretResponseJSON `json:"-"`
 }
 
@@ -3796,6 +3796,92 @@ func (r SubscriptionPausedWebhookEventType) IsKnown() bool {
 	return false
 }
 
+type SubscriptionPaymentMethodInactiveWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// Subscription payload sent on a webhook. It carries every field of
+	// `SubscriptionResponse`, plus the grace-period deadline.
+	Data SubscriptionPaymentMethodInactiveWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type SubscriptionPaymentMethodInactiveWebhookEventType `json:"type" api:"required"`
+	JSON subscriptionPaymentMethodInactiveWebhookEventJSON `json:"-"`
+}
+
+// subscriptionPaymentMethodInactiveWebhookEventJSON contains the JSON metadata for
+// the struct [SubscriptionPaymentMethodInactiveWebhookEvent]
+type subscriptionPaymentMethodInactiveWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *SubscriptionPaymentMethodInactiveWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionPaymentMethodInactiveWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r SubscriptionPaymentMethodInactiveWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r SubscriptionPaymentMethodInactiveWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// Subscription payload sent on a webhook. It carries every field of
+// `SubscriptionResponse`, plus the grace-period deadline.
+type SubscriptionPaymentMethodInactiveWebhookEventData struct {
+	// Time when the grace period ends. The subscription moves to `on_hold` or to
+	// `cancelled` at this time.
+	//
+	// Read in the same query as the rest of the payload, so it always comes from the
+	// row snapshot that produced `status`. It is set whenever the subscription sits in
+	// a window at that moment. A delayed event of another type therefore carries the
+	// deadline too, next to a `past_due` status.
+	PastDueEndsAt time.Time `json:"past_due_ends_at" api:"nullable" format:"date-time"`
+	// Identifier of the payment that caused this event. It is set only for
+	// `subscription.renewed`. It is null for all other subscription events.
+	PaymentID string                                                `json:"payment_id" api:"nullable"`
+	JSON      subscriptionPaymentMethodInactiveWebhookEventDataJSON `json:"-"`
+	Subscription
+}
+
+// subscriptionPaymentMethodInactiveWebhookEventDataJSON contains the JSON metadata
+// for the struct [SubscriptionPaymentMethodInactiveWebhookEventData]
+type subscriptionPaymentMethodInactiveWebhookEventDataJSON struct {
+	PastDueEndsAt apijson.Field
+	PaymentID     apijson.Field
+	raw           string
+	ExtraFields   map[string]apijson.Field
+}
+
+func (r *SubscriptionPaymentMethodInactiveWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionPaymentMethodInactiveWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type SubscriptionPaymentMethodInactiveWebhookEventType string
+
+const (
+	SubscriptionPaymentMethodInactiveWebhookEventTypeSubscriptionPaymentMethodInactive SubscriptionPaymentMethodInactiveWebhookEventType = "subscription.payment_method_inactive"
+)
+
+func (r SubscriptionPaymentMethodInactiveWebhookEventType) IsKnown() bool {
+	switch r {
+	case SubscriptionPaymentMethodInactiveWebhookEventTypeSubscriptionPaymentMethodInactive:
+		return true
+	}
+	return false
+}
+
 type SubscriptionPlanChangedWebhookEvent struct {
 	// The business identifier
 	BusinessID string `json:"business_id" api:"required"`
@@ -4241,6 +4327,7 @@ type UnsafeUnwrapWebhookEvent struct {
 	// [SubscriptionCancelledWebhookEventData], [SubscriptionExpiredWebhookEventData],
 	// [SubscriptionFailedWebhookEventData], [SubscriptionOnHoldWebhookEventData],
 	// [SubscriptionPastDueWebhookEventData], [SubscriptionPausedWebhookEventData],
+	// [SubscriptionPaymentMethodInactiveWebhookEventData],
 	// [SubscriptionPlanChangedWebhookEventData],
 	// [SubscriptionRenewedWebhookEventData], [SubscriptionUnpausedWebhookEventData],
 	// [SubscriptionUpdatePaymentMethodWebhookEventData],
@@ -4307,6 +4394,7 @@ func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
 // [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
 // [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent],
@@ -4341,6 +4429,7 @@ func (r UnsafeUnwrapWebhookEvent) AsUnion() UnsafeUnwrapWebhookEventUnion {
 // [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
 // [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
 // [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent] or
@@ -4610,6 +4699,11 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionPaymentMethodInactiveWebhookEvent{}),
+			DiscriminatorValue: "subscription.payment_method_inactive",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionPlanChangedWebhookEvent{}),
 			DiscriminatorValue: "subscription.plan_changed",
 		},
@@ -4640,67 +4734,68 @@ func init() {
 type UnsafeUnwrapWebhookEventType string
 
 const (
-	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected       UnsafeUnwrapWebhookEventType = "abandoned_checkout.detected"
-	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered      UnsafeUnwrapWebhookEventType = "abandoned_checkout.recovered"
-	UnsafeUnwrapWebhookEventTypeCreditAdded                     UnsafeUnwrapWebhookEventType = "credit.added"
-	UnsafeUnwrapWebhookEventTypeCreditBalanceLow                UnsafeUnwrapWebhookEventType = "credit.balance_low"
-	UnsafeUnwrapWebhookEventTypeCreditDeducted                  UnsafeUnwrapWebhookEventType = "credit.deducted"
-	UnsafeUnwrapWebhookEventTypeCreditExpired                   UnsafeUnwrapWebhookEventType = "credit.expired"
-	UnsafeUnwrapWebhookEventTypeCreditManualAdjustment          UnsafeUnwrapWebhookEventType = "credit.manual_adjustment"
-	UnsafeUnwrapWebhookEventTypeCreditOverageCharged            UnsafeUnwrapWebhookEventType = "credit.overage_charged"
-	UnsafeUnwrapWebhookEventTypeCreditOverageReset              UnsafeUnwrapWebhookEventType = "credit.overage_reset"
-	UnsafeUnwrapWebhookEventTypeCreditRolledOver                UnsafeUnwrapWebhookEventType = "credit.rolled_over"
-	UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited         UnsafeUnwrapWebhookEventType = "credit.rollover_forfeited"
-	UnsafeUnwrapWebhookEventTypeDisputeAccepted                 UnsafeUnwrapWebhookEventType = "dispute.accepted"
-	UnsafeUnwrapWebhookEventTypeDisputeCancelled                UnsafeUnwrapWebhookEventType = "dispute.cancelled"
-	UnsafeUnwrapWebhookEventTypeDisputeChallenged               UnsafeUnwrapWebhookEventType = "dispute.challenged"
-	UnsafeUnwrapWebhookEventTypeDisputeExpired                  UnsafeUnwrapWebhookEventType = "dispute.expired"
-	UnsafeUnwrapWebhookEventTypeDisputeLost                     UnsafeUnwrapWebhookEventType = "dispute.lost"
-	UnsafeUnwrapWebhookEventTypeDisputeOpened                   UnsafeUnwrapWebhookEventType = "dispute.opened"
-	UnsafeUnwrapWebhookEventTypeDisputeWon                      UnsafeUnwrapWebhookEventType = "dispute.won"
-	UnsafeUnwrapWebhookEventTypeDunningRecovered                UnsafeUnwrapWebhookEventType = "dunning.recovered"
-	UnsafeUnwrapWebhookEventTypeDunningStarted                  UnsafeUnwrapWebhookEventType = "dunning.started"
-	UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated         UnsafeUnwrapWebhookEventType = "entitlement_grant.created"
-	UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered       UnsafeUnwrapWebhookEventType = "entitlement_grant.delivered"
-	UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed          UnsafeUnwrapWebhookEventType = "entitlement_grant.failed"
-	UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked         UnsafeUnwrapWebhookEventType = "entitlement_grant.revoked"
-	UnsafeUnwrapWebhookEventTypeInvoiceFinalized                UnsafeUnwrapWebhookEventType = "invoice.finalized"
-	UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable      UnsafeUnwrapWebhookEventType = "invoice.marked_uncollectable"
-	UnsafeUnwrapWebhookEventTypeInvoicePaid                     UnsafeUnwrapWebhookEventType = "invoice.paid"
-	UnsafeUnwrapWebhookEventTypeInvoicePastDue                  UnsafeUnwrapWebhookEventType = "invoice.past_due"
-	UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed            UnsafeUnwrapWebhookEventType = "invoice.payment_failed"
-	UnsafeUnwrapWebhookEventTypeInvoiceReopened                 UnsafeUnwrapWebhookEventType = "invoice.reopened"
-	UnsafeUnwrapWebhookEventTypeInvoiceSent                     UnsafeUnwrapWebhookEventType = "invoice.sent"
-	UnsafeUnwrapWebhookEventTypeInvoiceVoided                   UnsafeUnwrapWebhookEventType = "invoice.voided"
-	UnsafeUnwrapWebhookEventTypeLicenseKeyCreated               UnsafeUnwrapWebhookEventType = "license_key.created"
-	UnsafeUnwrapWebhookEventTypePaymentCancelled                UnsafeUnwrapWebhookEventType = "payment.cancelled"
-	UnsafeUnwrapWebhookEventTypePaymentFailed                   UnsafeUnwrapWebhookEventType = "payment.failed"
-	UnsafeUnwrapWebhookEventTypePaymentProcessing               UnsafeUnwrapWebhookEventType = "payment.processing"
-	UnsafeUnwrapWebhookEventTypePaymentSucceeded                UnsafeUnwrapWebhookEventType = "payment.succeeded"
-	UnsafeUnwrapWebhookEventTypePayoutCreated                   UnsafeUnwrapWebhookEventType = "payout.created"
-	UnsafeUnwrapWebhookEventTypePayoutFailed                    UnsafeUnwrapWebhookEventType = "payout.failed"
-	UnsafeUnwrapWebhookEventTypePayoutInProgress                UnsafeUnwrapWebhookEventType = "payout.in_progress"
-	UnsafeUnwrapWebhookEventTypePayoutOnHold                    UnsafeUnwrapWebhookEventType = "payout.on_hold"
-	UnsafeUnwrapWebhookEventTypePayoutSuccess                   UnsafeUnwrapWebhookEventType = "payout.success"
-	UnsafeUnwrapWebhookEventTypeRefundFailed                    UnsafeUnwrapWebhookEventType = "refund.failed"
-	UnsafeUnwrapWebhookEventTypeRefundSucceeded                 UnsafeUnwrapWebhookEventType = "refund.succeeded"
-	UnsafeUnwrapWebhookEventTypeSubscriptionActive              UnsafeUnwrapWebhookEventType = "subscription.active"
-	UnsafeUnwrapWebhookEventTypeSubscriptionCancelled           UnsafeUnwrapWebhookEventType = "subscription.cancelled"
-	UnsafeUnwrapWebhookEventTypeSubscriptionExpired             UnsafeUnwrapWebhookEventType = "subscription.expired"
-	UnsafeUnwrapWebhookEventTypeSubscriptionFailed              UnsafeUnwrapWebhookEventType = "subscription.failed"
-	UnsafeUnwrapWebhookEventTypeSubscriptionOnHold              UnsafeUnwrapWebhookEventType = "subscription.on_hold"
-	UnsafeUnwrapWebhookEventTypeSubscriptionPastDue             UnsafeUnwrapWebhookEventType = "subscription.past_due"
-	UnsafeUnwrapWebhookEventTypeSubscriptionPaused              UnsafeUnwrapWebhookEventType = "subscription.paused"
-	UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged         UnsafeUnwrapWebhookEventType = "subscription.plan_changed"
-	UnsafeUnwrapWebhookEventTypeSubscriptionRenewed             UnsafeUnwrapWebhookEventType = "subscription.renewed"
-	UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused            UnsafeUnwrapWebhookEventType = "subscription.unpaused"
-	UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod UnsafeUnwrapWebhookEventType = "subscription.update_payment_method"
-	UnsafeUnwrapWebhookEventTypeSubscriptionUpdated             UnsafeUnwrapWebhookEventType = "subscription.updated"
+	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected         UnsafeUnwrapWebhookEventType = "abandoned_checkout.detected"
+	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnsafeUnwrapWebhookEventType = "abandoned_checkout.recovered"
+	UnsafeUnwrapWebhookEventTypeCreditAdded                       UnsafeUnwrapWebhookEventType = "credit.added"
+	UnsafeUnwrapWebhookEventTypeCreditBalanceLow                  UnsafeUnwrapWebhookEventType = "credit.balance_low"
+	UnsafeUnwrapWebhookEventTypeCreditDeducted                    UnsafeUnwrapWebhookEventType = "credit.deducted"
+	UnsafeUnwrapWebhookEventTypeCreditExpired                     UnsafeUnwrapWebhookEventType = "credit.expired"
+	UnsafeUnwrapWebhookEventTypeCreditManualAdjustment            UnsafeUnwrapWebhookEventType = "credit.manual_adjustment"
+	UnsafeUnwrapWebhookEventTypeCreditOverageCharged              UnsafeUnwrapWebhookEventType = "credit.overage_charged"
+	UnsafeUnwrapWebhookEventTypeCreditOverageReset                UnsafeUnwrapWebhookEventType = "credit.overage_reset"
+	UnsafeUnwrapWebhookEventTypeCreditRolledOver                  UnsafeUnwrapWebhookEventType = "credit.rolled_over"
+	UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited           UnsafeUnwrapWebhookEventType = "credit.rollover_forfeited"
+	UnsafeUnwrapWebhookEventTypeDisputeAccepted                   UnsafeUnwrapWebhookEventType = "dispute.accepted"
+	UnsafeUnwrapWebhookEventTypeDisputeCancelled                  UnsafeUnwrapWebhookEventType = "dispute.cancelled"
+	UnsafeUnwrapWebhookEventTypeDisputeChallenged                 UnsafeUnwrapWebhookEventType = "dispute.challenged"
+	UnsafeUnwrapWebhookEventTypeDisputeExpired                    UnsafeUnwrapWebhookEventType = "dispute.expired"
+	UnsafeUnwrapWebhookEventTypeDisputeLost                       UnsafeUnwrapWebhookEventType = "dispute.lost"
+	UnsafeUnwrapWebhookEventTypeDisputeOpened                     UnsafeUnwrapWebhookEventType = "dispute.opened"
+	UnsafeUnwrapWebhookEventTypeDisputeWon                        UnsafeUnwrapWebhookEventType = "dispute.won"
+	UnsafeUnwrapWebhookEventTypeDunningRecovered                  UnsafeUnwrapWebhookEventType = "dunning.recovered"
+	UnsafeUnwrapWebhookEventTypeDunningStarted                    UnsafeUnwrapWebhookEventType = "dunning.started"
+	UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated           UnsafeUnwrapWebhookEventType = "entitlement_grant.created"
+	UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered         UnsafeUnwrapWebhookEventType = "entitlement_grant.delivered"
+	UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed            UnsafeUnwrapWebhookEventType = "entitlement_grant.failed"
+	UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked           UnsafeUnwrapWebhookEventType = "entitlement_grant.revoked"
+	UnsafeUnwrapWebhookEventTypeInvoiceFinalized                  UnsafeUnwrapWebhookEventType = "invoice.finalized"
+	UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable        UnsafeUnwrapWebhookEventType = "invoice.marked_uncollectable"
+	UnsafeUnwrapWebhookEventTypeInvoicePaid                       UnsafeUnwrapWebhookEventType = "invoice.paid"
+	UnsafeUnwrapWebhookEventTypeInvoicePastDue                    UnsafeUnwrapWebhookEventType = "invoice.past_due"
+	UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed              UnsafeUnwrapWebhookEventType = "invoice.payment_failed"
+	UnsafeUnwrapWebhookEventTypeInvoiceReopened                   UnsafeUnwrapWebhookEventType = "invoice.reopened"
+	UnsafeUnwrapWebhookEventTypeInvoiceSent                       UnsafeUnwrapWebhookEventType = "invoice.sent"
+	UnsafeUnwrapWebhookEventTypeInvoiceVoided                     UnsafeUnwrapWebhookEventType = "invoice.voided"
+	UnsafeUnwrapWebhookEventTypeLicenseKeyCreated                 UnsafeUnwrapWebhookEventType = "license_key.created"
+	UnsafeUnwrapWebhookEventTypePaymentCancelled                  UnsafeUnwrapWebhookEventType = "payment.cancelled"
+	UnsafeUnwrapWebhookEventTypePaymentFailed                     UnsafeUnwrapWebhookEventType = "payment.failed"
+	UnsafeUnwrapWebhookEventTypePaymentProcessing                 UnsafeUnwrapWebhookEventType = "payment.processing"
+	UnsafeUnwrapWebhookEventTypePaymentSucceeded                  UnsafeUnwrapWebhookEventType = "payment.succeeded"
+	UnsafeUnwrapWebhookEventTypePayoutCreated                     UnsafeUnwrapWebhookEventType = "payout.created"
+	UnsafeUnwrapWebhookEventTypePayoutFailed                      UnsafeUnwrapWebhookEventType = "payout.failed"
+	UnsafeUnwrapWebhookEventTypePayoutInProgress                  UnsafeUnwrapWebhookEventType = "payout.in_progress"
+	UnsafeUnwrapWebhookEventTypePayoutOnHold                      UnsafeUnwrapWebhookEventType = "payout.on_hold"
+	UnsafeUnwrapWebhookEventTypePayoutSuccess                     UnsafeUnwrapWebhookEventType = "payout.success"
+	UnsafeUnwrapWebhookEventTypeRefundFailed                      UnsafeUnwrapWebhookEventType = "refund.failed"
+	UnsafeUnwrapWebhookEventTypeRefundSucceeded                   UnsafeUnwrapWebhookEventType = "refund.succeeded"
+	UnsafeUnwrapWebhookEventTypeSubscriptionActive                UnsafeUnwrapWebhookEventType = "subscription.active"
+	UnsafeUnwrapWebhookEventTypeSubscriptionCancelled             UnsafeUnwrapWebhookEventType = "subscription.cancelled"
+	UnsafeUnwrapWebhookEventTypeSubscriptionExpired               UnsafeUnwrapWebhookEventType = "subscription.expired"
+	UnsafeUnwrapWebhookEventTypeSubscriptionFailed                UnsafeUnwrapWebhookEventType = "subscription.failed"
+	UnsafeUnwrapWebhookEventTypeSubscriptionOnHold                UnsafeUnwrapWebhookEventType = "subscription.on_hold"
+	UnsafeUnwrapWebhookEventTypeSubscriptionPastDue               UnsafeUnwrapWebhookEventType = "subscription.past_due"
+	UnsafeUnwrapWebhookEventTypeSubscriptionPaused                UnsafeUnwrapWebhookEventType = "subscription.paused"
+	UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive UnsafeUnwrapWebhookEventType = "subscription.payment_method_inactive"
+	UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged           UnsafeUnwrapWebhookEventType = "subscription.plan_changed"
+	UnsafeUnwrapWebhookEventTypeSubscriptionRenewed               UnsafeUnwrapWebhookEventType = "subscription.renewed"
+	UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused              UnsafeUnwrapWebhookEventType = "subscription.unpaused"
+	UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod   UnsafeUnwrapWebhookEventType = "subscription.update_payment_method"
+	UnsafeUnwrapWebhookEventTypeSubscriptionUpdated               UnsafeUnwrapWebhookEventType = "subscription.updated"
 )
 
 func (r UnsafeUnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false
@@ -4721,6 +4816,7 @@ type UnwrapWebhookEvent struct {
 	// [SubscriptionCancelledWebhookEventData], [SubscriptionExpiredWebhookEventData],
 	// [SubscriptionFailedWebhookEventData], [SubscriptionOnHoldWebhookEventData],
 	// [SubscriptionPastDueWebhookEventData], [SubscriptionPausedWebhookEventData],
+	// [SubscriptionPaymentMethodInactiveWebhookEventData],
 	// [SubscriptionPlanChangedWebhookEventData],
 	// [SubscriptionRenewedWebhookEventData], [SubscriptionUnpausedWebhookEventData],
 	// [SubscriptionUpdatePaymentMethodWebhookEventData],
@@ -4787,6 +4883,7 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
 // [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
 // [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent],
@@ -4821,6 +4918,7 @@ func (r UnwrapWebhookEvent) AsUnion() UnwrapWebhookEventUnion {
 // [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
 // [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
 // [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent] or
@@ -5090,6 +5188,11 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionPaymentMethodInactiveWebhookEvent{}),
+			DiscriminatorValue: "subscription.payment_method_inactive",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionPlanChangedWebhookEvent{}),
 			DiscriminatorValue: "subscription.plan_changed",
 		},
@@ -5120,67 +5223,68 @@ func init() {
 type UnwrapWebhookEventType string
 
 const (
-	UnwrapWebhookEventTypeAbandonedCheckoutDetected       UnwrapWebhookEventType = "abandoned_checkout.detected"
-	UnwrapWebhookEventTypeAbandonedCheckoutRecovered      UnwrapWebhookEventType = "abandoned_checkout.recovered"
-	UnwrapWebhookEventTypeCreditAdded                     UnwrapWebhookEventType = "credit.added"
-	UnwrapWebhookEventTypeCreditBalanceLow                UnwrapWebhookEventType = "credit.balance_low"
-	UnwrapWebhookEventTypeCreditDeducted                  UnwrapWebhookEventType = "credit.deducted"
-	UnwrapWebhookEventTypeCreditExpired                   UnwrapWebhookEventType = "credit.expired"
-	UnwrapWebhookEventTypeCreditManualAdjustment          UnwrapWebhookEventType = "credit.manual_adjustment"
-	UnwrapWebhookEventTypeCreditOverageCharged            UnwrapWebhookEventType = "credit.overage_charged"
-	UnwrapWebhookEventTypeCreditOverageReset              UnwrapWebhookEventType = "credit.overage_reset"
-	UnwrapWebhookEventTypeCreditRolledOver                UnwrapWebhookEventType = "credit.rolled_over"
-	UnwrapWebhookEventTypeCreditRolloverForfeited         UnwrapWebhookEventType = "credit.rollover_forfeited"
-	UnwrapWebhookEventTypeDisputeAccepted                 UnwrapWebhookEventType = "dispute.accepted"
-	UnwrapWebhookEventTypeDisputeCancelled                UnwrapWebhookEventType = "dispute.cancelled"
-	UnwrapWebhookEventTypeDisputeChallenged               UnwrapWebhookEventType = "dispute.challenged"
-	UnwrapWebhookEventTypeDisputeExpired                  UnwrapWebhookEventType = "dispute.expired"
-	UnwrapWebhookEventTypeDisputeLost                     UnwrapWebhookEventType = "dispute.lost"
-	UnwrapWebhookEventTypeDisputeOpened                   UnwrapWebhookEventType = "dispute.opened"
-	UnwrapWebhookEventTypeDisputeWon                      UnwrapWebhookEventType = "dispute.won"
-	UnwrapWebhookEventTypeDunningRecovered                UnwrapWebhookEventType = "dunning.recovered"
-	UnwrapWebhookEventTypeDunningStarted                  UnwrapWebhookEventType = "dunning.started"
-	UnwrapWebhookEventTypeEntitlementGrantCreated         UnwrapWebhookEventType = "entitlement_grant.created"
-	UnwrapWebhookEventTypeEntitlementGrantDelivered       UnwrapWebhookEventType = "entitlement_grant.delivered"
-	UnwrapWebhookEventTypeEntitlementGrantFailed          UnwrapWebhookEventType = "entitlement_grant.failed"
-	UnwrapWebhookEventTypeEntitlementGrantRevoked         UnwrapWebhookEventType = "entitlement_grant.revoked"
-	UnwrapWebhookEventTypeInvoiceFinalized                UnwrapWebhookEventType = "invoice.finalized"
-	UnwrapWebhookEventTypeInvoiceMarkedUncollectable      UnwrapWebhookEventType = "invoice.marked_uncollectable"
-	UnwrapWebhookEventTypeInvoicePaid                     UnwrapWebhookEventType = "invoice.paid"
-	UnwrapWebhookEventTypeInvoicePastDue                  UnwrapWebhookEventType = "invoice.past_due"
-	UnwrapWebhookEventTypeInvoicePaymentFailed            UnwrapWebhookEventType = "invoice.payment_failed"
-	UnwrapWebhookEventTypeInvoiceReopened                 UnwrapWebhookEventType = "invoice.reopened"
-	UnwrapWebhookEventTypeInvoiceSent                     UnwrapWebhookEventType = "invoice.sent"
-	UnwrapWebhookEventTypeInvoiceVoided                   UnwrapWebhookEventType = "invoice.voided"
-	UnwrapWebhookEventTypeLicenseKeyCreated               UnwrapWebhookEventType = "license_key.created"
-	UnwrapWebhookEventTypePaymentCancelled                UnwrapWebhookEventType = "payment.cancelled"
-	UnwrapWebhookEventTypePaymentFailed                   UnwrapWebhookEventType = "payment.failed"
-	UnwrapWebhookEventTypePaymentProcessing               UnwrapWebhookEventType = "payment.processing"
-	UnwrapWebhookEventTypePaymentSucceeded                UnwrapWebhookEventType = "payment.succeeded"
-	UnwrapWebhookEventTypePayoutCreated                   UnwrapWebhookEventType = "payout.created"
-	UnwrapWebhookEventTypePayoutFailed                    UnwrapWebhookEventType = "payout.failed"
-	UnwrapWebhookEventTypePayoutInProgress                UnwrapWebhookEventType = "payout.in_progress"
-	UnwrapWebhookEventTypePayoutOnHold                    UnwrapWebhookEventType = "payout.on_hold"
-	UnwrapWebhookEventTypePayoutSuccess                   UnwrapWebhookEventType = "payout.success"
-	UnwrapWebhookEventTypeRefundFailed                    UnwrapWebhookEventType = "refund.failed"
-	UnwrapWebhookEventTypeRefundSucceeded                 UnwrapWebhookEventType = "refund.succeeded"
-	UnwrapWebhookEventTypeSubscriptionActive              UnwrapWebhookEventType = "subscription.active"
-	UnwrapWebhookEventTypeSubscriptionCancelled           UnwrapWebhookEventType = "subscription.cancelled"
-	UnwrapWebhookEventTypeSubscriptionExpired             UnwrapWebhookEventType = "subscription.expired"
-	UnwrapWebhookEventTypeSubscriptionFailed              UnwrapWebhookEventType = "subscription.failed"
-	UnwrapWebhookEventTypeSubscriptionOnHold              UnwrapWebhookEventType = "subscription.on_hold"
-	UnwrapWebhookEventTypeSubscriptionPastDue             UnwrapWebhookEventType = "subscription.past_due"
-	UnwrapWebhookEventTypeSubscriptionPaused              UnwrapWebhookEventType = "subscription.paused"
-	UnwrapWebhookEventTypeSubscriptionPlanChanged         UnwrapWebhookEventType = "subscription.plan_changed"
-	UnwrapWebhookEventTypeSubscriptionRenewed             UnwrapWebhookEventType = "subscription.renewed"
-	UnwrapWebhookEventTypeSubscriptionUnpaused            UnwrapWebhookEventType = "subscription.unpaused"
-	UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod UnwrapWebhookEventType = "subscription.update_payment_method"
-	UnwrapWebhookEventTypeSubscriptionUpdated             UnwrapWebhookEventType = "subscription.updated"
+	UnwrapWebhookEventTypeAbandonedCheckoutDetected         UnwrapWebhookEventType = "abandoned_checkout.detected"
+	UnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnwrapWebhookEventType = "abandoned_checkout.recovered"
+	UnwrapWebhookEventTypeCreditAdded                       UnwrapWebhookEventType = "credit.added"
+	UnwrapWebhookEventTypeCreditBalanceLow                  UnwrapWebhookEventType = "credit.balance_low"
+	UnwrapWebhookEventTypeCreditDeducted                    UnwrapWebhookEventType = "credit.deducted"
+	UnwrapWebhookEventTypeCreditExpired                     UnwrapWebhookEventType = "credit.expired"
+	UnwrapWebhookEventTypeCreditManualAdjustment            UnwrapWebhookEventType = "credit.manual_adjustment"
+	UnwrapWebhookEventTypeCreditOverageCharged              UnwrapWebhookEventType = "credit.overage_charged"
+	UnwrapWebhookEventTypeCreditOverageReset                UnwrapWebhookEventType = "credit.overage_reset"
+	UnwrapWebhookEventTypeCreditRolledOver                  UnwrapWebhookEventType = "credit.rolled_over"
+	UnwrapWebhookEventTypeCreditRolloverForfeited           UnwrapWebhookEventType = "credit.rollover_forfeited"
+	UnwrapWebhookEventTypeDisputeAccepted                   UnwrapWebhookEventType = "dispute.accepted"
+	UnwrapWebhookEventTypeDisputeCancelled                  UnwrapWebhookEventType = "dispute.cancelled"
+	UnwrapWebhookEventTypeDisputeChallenged                 UnwrapWebhookEventType = "dispute.challenged"
+	UnwrapWebhookEventTypeDisputeExpired                    UnwrapWebhookEventType = "dispute.expired"
+	UnwrapWebhookEventTypeDisputeLost                       UnwrapWebhookEventType = "dispute.lost"
+	UnwrapWebhookEventTypeDisputeOpened                     UnwrapWebhookEventType = "dispute.opened"
+	UnwrapWebhookEventTypeDisputeWon                        UnwrapWebhookEventType = "dispute.won"
+	UnwrapWebhookEventTypeDunningRecovered                  UnwrapWebhookEventType = "dunning.recovered"
+	UnwrapWebhookEventTypeDunningStarted                    UnwrapWebhookEventType = "dunning.started"
+	UnwrapWebhookEventTypeEntitlementGrantCreated           UnwrapWebhookEventType = "entitlement_grant.created"
+	UnwrapWebhookEventTypeEntitlementGrantDelivered         UnwrapWebhookEventType = "entitlement_grant.delivered"
+	UnwrapWebhookEventTypeEntitlementGrantFailed            UnwrapWebhookEventType = "entitlement_grant.failed"
+	UnwrapWebhookEventTypeEntitlementGrantRevoked           UnwrapWebhookEventType = "entitlement_grant.revoked"
+	UnwrapWebhookEventTypeInvoiceFinalized                  UnwrapWebhookEventType = "invoice.finalized"
+	UnwrapWebhookEventTypeInvoiceMarkedUncollectable        UnwrapWebhookEventType = "invoice.marked_uncollectable"
+	UnwrapWebhookEventTypeInvoicePaid                       UnwrapWebhookEventType = "invoice.paid"
+	UnwrapWebhookEventTypeInvoicePastDue                    UnwrapWebhookEventType = "invoice.past_due"
+	UnwrapWebhookEventTypeInvoicePaymentFailed              UnwrapWebhookEventType = "invoice.payment_failed"
+	UnwrapWebhookEventTypeInvoiceReopened                   UnwrapWebhookEventType = "invoice.reopened"
+	UnwrapWebhookEventTypeInvoiceSent                       UnwrapWebhookEventType = "invoice.sent"
+	UnwrapWebhookEventTypeInvoiceVoided                     UnwrapWebhookEventType = "invoice.voided"
+	UnwrapWebhookEventTypeLicenseKeyCreated                 UnwrapWebhookEventType = "license_key.created"
+	UnwrapWebhookEventTypePaymentCancelled                  UnwrapWebhookEventType = "payment.cancelled"
+	UnwrapWebhookEventTypePaymentFailed                     UnwrapWebhookEventType = "payment.failed"
+	UnwrapWebhookEventTypePaymentProcessing                 UnwrapWebhookEventType = "payment.processing"
+	UnwrapWebhookEventTypePaymentSucceeded                  UnwrapWebhookEventType = "payment.succeeded"
+	UnwrapWebhookEventTypePayoutCreated                     UnwrapWebhookEventType = "payout.created"
+	UnwrapWebhookEventTypePayoutFailed                      UnwrapWebhookEventType = "payout.failed"
+	UnwrapWebhookEventTypePayoutInProgress                  UnwrapWebhookEventType = "payout.in_progress"
+	UnwrapWebhookEventTypePayoutOnHold                      UnwrapWebhookEventType = "payout.on_hold"
+	UnwrapWebhookEventTypePayoutSuccess                     UnwrapWebhookEventType = "payout.success"
+	UnwrapWebhookEventTypeRefundFailed                      UnwrapWebhookEventType = "refund.failed"
+	UnwrapWebhookEventTypeRefundSucceeded                   UnwrapWebhookEventType = "refund.succeeded"
+	UnwrapWebhookEventTypeSubscriptionActive                UnwrapWebhookEventType = "subscription.active"
+	UnwrapWebhookEventTypeSubscriptionCancelled             UnwrapWebhookEventType = "subscription.cancelled"
+	UnwrapWebhookEventTypeSubscriptionExpired               UnwrapWebhookEventType = "subscription.expired"
+	UnwrapWebhookEventTypeSubscriptionFailed                UnwrapWebhookEventType = "subscription.failed"
+	UnwrapWebhookEventTypeSubscriptionOnHold                UnwrapWebhookEventType = "subscription.on_hold"
+	UnwrapWebhookEventTypeSubscriptionPastDue               UnwrapWebhookEventType = "subscription.past_due"
+	UnwrapWebhookEventTypeSubscriptionPaused                UnwrapWebhookEventType = "subscription.paused"
+	UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive UnwrapWebhookEventType = "subscription.payment_method_inactive"
+	UnwrapWebhookEventTypeSubscriptionPlanChanged           UnwrapWebhookEventType = "subscription.plan_changed"
+	UnwrapWebhookEventTypeSubscriptionRenewed               UnwrapWebhookEventType = "subscription.renewed"
+	UnwrapWebhookEventTypeSubscriptionUnpaused              UnwrapWebhookEventType = "subscription.unpaused"
+	UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod   UnwrapWebhookEventType = "subscription.update_payment_method"
+	UnwrapWebhookEventTypeSubscriptionUpdated               UnwrapWebhookEventType = "subscription.updated"
 )
 
 func (r UnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false
@@ -5199,7 +5303,7 @@ type WebhookNewParams struct {
 	// Webhook event will only be sent for events in the list.
 	FilterTypes param.Field[[]WebhookEventType] `json:"filter_types"`
 	// Custom headers to be passed
-	Headers param.Field[map[string]string] `json:"headers"`
+	Headers param.Field[map[string]string] `json:"headers" format:"password"`
 	// The request's idempotency key
 	IdempotencyKey param.Field[string] `json:"idempotency_key"`
 	// Metadata to be passed to the webhook Defaut is {}
