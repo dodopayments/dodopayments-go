@@ -25,7 +25,8 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewBrandService] method instead.
 type BrandService struct {
-	Options []option.RequestOption
+	Options  []option.RequestOption
+	Policies *BrandPolicyService
 }
 
 // NewBrandService generates a new service that applies the given options to each
@@ -34,6 +35,7 @@ type BrandService struct {
 func NewBrandService(opts ...option.RequestOption) (r *BrandService) {
 	r = &BrandService{}
 	r.Options = opts
+	r.Policies = NewBrandPolicyService(opts...)
 	return
 }
 

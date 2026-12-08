@@ -7,10 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
+	"github.com/dodopayments/dodopayments-go/internal/apiquery"
 	"github.com/dodopayments/dodopayments-go/internal/param"
 	"github.com/dodopayments/dodopayments-go/internal/requestconfig"
 	"github.com/dodopayments/dodopayments-go/option"
@@ -53,11 +55,28 @@ func (r *CheckoutSessionService) Get(ctx context.Context, id string, opts ...opt
 	return res, err
 }
 
-func (r *CheckoutSessionService) Preview(ctx context.Context, body CheckoutSessionPreviewParams, opts ...option.RequestOption) (res *CheckoutSessionPreviewResponse, err error) {
+func (r *CheckoutSessionService) Preview(ctx context.Context, params CheckoutSessionPreviewParams, opts ...option.RequestOption) (res *CheckoutSessionPreviewResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "checkouts/preview"
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
+}
+
+// One add-on of a checkout session line.
+type CheckoutAddonParam struct {
+	AddonID param.Field[string] `json:"addon_id" api:"required"`
+	// Number of units of this addon.
+	Quantity param.Field[int64] `json:"quantity" api:"required"`
+	// The maximum quantity of this add-on for this session, for one unit of the
+	// product. It replaces the add-on maximum. Omit it to keep the add-on maximum.
+	MaxQuantity param.Field[int64] `json:"max_quantity"`
+	// The minimum quantity of this add-on for this session, for one unit of the
+	// product. It replaces the add-on minimum. Omit it to keep the add-on minimum.
+	MinQuantity param.Field[int64] `json:"min_quantity"`
+}
+
+func (r CheckoutAddonParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
 }
 
 type CheckoutSessionBillingAddressParam struct {
@@ -78,13 +97,31 @@ func (r CheckoutSessionBillingAddressParam) MarshalJSON() (data []byte, err erro
 }
 
 type CheckoutSessionCustomizationParam struct {
+	// Which checkout the buyer sees. `express` always uses the single-page checkout,
+	// whatever the value of `feature_flags.single_page`.
+	//
+	// Default is `standard`
+	CheckoutVariant param.Field[CheckoutSessionCustomizationCheckoutVariant] `json:"checkout_variant"`
 	// Force the checkout interface to render in a specific language (e.g. `en`, `es`)
 	ForceLanguage param.Field[string] `json:"force_language"`
-	// How a single-page checkout shows the payment methods. You can set it only when
-	// `feature_flags.single_page` is true.
+	// How a single-page checkout shows the payment methods. Set it only with
+	// `feature_flags.single_page: true`. Otherwise, Dodo Payments can ignore it or
+	// refuse the request.
 	//
-	// Default is `accordion`.
+	// If you do not set it, Dodo Payments selects the layout.
 	PaymentMethodLayout param.Field[CheckoutSessionCustomizationPaymentMethodLayout] `json:"payment_method_layout"`
+	// Show a discount code field in an inline single-page checkout. Inline checkouts
+	// have no order summary, so the field is off unless you enable it here. It has no
+	// effect when `feature_flags.allow_discount_code` is false, or outside an inline
+	// single-page checkout.
+	//
+	// Default is false
+	ShowInlineDiscountInput param.Field[bool] `json:"show_inline_discount_input"`
+	// Show the payment methods that are not express (wallet) methods in an express
+	// checkout. It has no effect when `checkout_variant` is `standard`.
+	//
+	// Default is true
+	ShowNonExpressPaymentMethods param.Field[bool] `json:"show_non_express_payment_methods"`
 	// Show on demand tag
 	//
 	// Default is true
@@ -105,10 +142,30 @@ func (r CheckoutSessionCustomizationParam) MarshalJSON() (data []byte, err error
 	return apijson.MarshalRoot(r)
 }
 
-// How a single-page checkout shows the payment methods. You can set it only when
-// `feature_flags.single_page` is true.
+// Which checkout the buyer sees. `express` always uses the single-page checkout,
+// whatever the value of `feature_flags.single_page`.
 //
-// Default is `accordion`.
+// Default is `standard`
+type CheckoutSessionCustomizationCheckoutVariant string
+
+const (
+	CheckoutSessionCustomizationCheckoutVariantStandard CheckoutSessionCustomizationCheckoutVariant = "standard"
+	CheckoutSessionCustomizationCheckoutVariantExpress  CheckoutSessionCustomizationCheckoutVariant = "express"
+)
+
+func (r CheckoutSessionCustomizationCheckoutVariant) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCustomizationCheckoutVariantStandard, CheckoutSessionCustomizationCheckoutVariantExpress:
+		return true
+	}
+	return false
+}
+
+// How a single-page checkout shows the payment methods. Set it only with
+// `feature_flags.single_page: true`. Otherwise, Dodo Payments can ignore it or
+// refuse the request.
+//
+// If you do not set it, Dodo Payments selects the layout.
 type CheckoutSessionCustomizationPaymentMethodLayout string
 
 const (
@@ -217,11 +274,23 @@ type CheckoutSessionFlagsParam struct {
 	//
 	// Default is false
 	RequireTaxID param.Field[bool] `json:"require_tax_id"`
-	// If true, the session uses the single-page checkout flow: the page initializes
+	// If true, the checkout page shows a checkbox for each brand of the purchase with
+	// policy links. Set the links with `PUT /brands/{id}/policies`. The customer must
+	// tick each checkbox before the payment. Dodo records each acceptance with the
+	// payment.
+	//
+	// A minimum of one brand of the checkout must have policy links. You cannot use
+	// this flag with `confirm: true`.
+	//
+	// Default is false
+	RequireTermsAcceptance param.Field[bool] `json:"require_terms_acceptance"`
+	// If true, the session uses the single-page checkout flow. The page initializes
 	// the payment at load time and confirms it in place, with no separate payment
 	// page.
 	//
-	// Default is false
+	// If false, the session uses the two-page flow.
+	//
+	// If you do not set it, Dodo Payments selects the flow for the session.
 	SinglePage param.Field[bool] `json:"single_page"`
 }
 
@@ -292,8 +361,8 @@ type CheckoutSessionRequestParam struct {
 	// If true, only zipcode is required when confirm is true; other address fields
 	// remain optional
 	//
-	// Default is true when `feature_flags.single_page` is true. Otherwise, default is
-	// false.
+	// Default is true when the session uses the single-page flow. Otherwise, default
+	// is false.
 	MinimalAddress param.Field[bool] `json:"minimal_address"`
 	// Optional payment method ID to use for this checkout session. Only allowed when
 	// `confirm` is true. If provided, existing customer id must also be provided.
@@ -324,7 +393,7 @@ type CheckoutSessionResponse struct {
 	// Client secret used to load the Dodo Payments checkout SDK. Returned when
 	// `confirm: true` was passed and a PaymentIntent was created at session-creation
 	// time. `None` otherwise.
-	ClientSecret string `json:"client_secret" api:"nullable"`
+	ClientSecret string `json:"client_secret" api:"nullable" format:"password"`
 	// Underlying payment id when `confirm: true` was passed and a PaymentIntent was
 	// created at session-creation time. `None` otherwise.
 	PaymentID string `json:"payment_id" api:"nullable"`
@@ -441,8 +510,9 @@ type ProductItemReqParam struct {
 	// unique id of the product
 	ProductID param.Field[string] `json:"product_id" api:"required"`
 	Quantity  param.Field[int64]  `json:"quantity" api:"required"`
-	// only valid if product is a subscription
-	Addons param.Field[[]AttachAddonParam] `json:"addons"`
+	// The add-ons of this product line. A subscription line bills them on each
+	// renewal. A one-time line charges them one time.
+	Addons param.Field[[]CheckoutAddonParam] `json:"addons"`
 	// Amount the customer pays if pay_what_you_want is enabled. If disabled then
 	// amount will be ignored Represented in the lowest denomination of the currency
 	// (e.g., cents for USD). For example, to charge $1.00, pass `100`. Only applicable
@@ -616,8 +686,9 @@ type CheckoutSessionPreviewResponse struct {
 	// country; in that case the quoted amounts exclude Dodo-computed tax because the
 	// merchant is MoR and owns tax.
 	IsByop bool `json:"is_byop" api:"required"`
-	// False when the customer can confirm this session with no card. True for every
-	// other cart, including a one-time cart.
+	// False when the customer can confirm this session with no card: a one-time cart
+	// whose total due today is 0, or a subscription cart that passes the card-optional
+	// gate. True for every other cart.
 	PaymentMethodRequired bool `json:"payment_method_required" api:"required"`
 	// The total product cart
 	ProductCart []CheckoutSessionPreviewResponseProductCart `json:"product_cart" api:"required"`
@@ -871,7 +942,9 @@ type CheckoutSessionPreviewResponseProductCartAddon struct {
 	Name               string   `json:"name" api:"required"`
 	OgCurrency         Currency `json:"og_currency" api:"required"`
 	OgPrice            int64    `json:"og_price" api:"required"`
-	Quantity           int64    `json:"quantity" api:"required"`
+	// The pricing model of the addon.
+	PricingModel AddonPricingModel `json:"pricing_model" api:"required"`
+	Quantity     int64             `json:"quantity" api:"required"`
 	// Per-unit price in `currency`, converted and adaptive-priced but pre-tax and
 	// pre-discount (both depend on quantity and the rest of the cart). Set even when
 	// `quantity` is 0, so the checkout page can price the addon before the buyer has
@@ -885,7 +958,10 @@ type CheckoutSessionPreviewResponseProductCartAddon struct {
 	Description  string      `json:"description" api:"nullable"`
 	// Percentage rate (basis points) of the applicable percentage code; null for flat
 	// codes (their deduction is `og_price - discounted_price`).
-	DiscountAmount int64                                              `json:"discount_amount" api:"nullable"`
+	DiscountAmount int64 `json:"discount_amount" api:"nullable"`
+	// The tiers that set the line price, in the addon currency. Absent for a flat
+	// addon.
+	PriceBreakdown PriceBreakdown                                     `json:"price_breakdown" api:"nullable"`
 	Tax            int64                                              `json:"tax" api:"nullable"`
 	JSON           checkoutSessionPreviewResponseProductCartAddonJSON `json:"-"`
 }
@@ -900,6 +976,7 @@ type checkoutSessionPreviewResponseProductCartAddonJSON struct {
 	Name                apijson.Field
 	OgCurrency          apijson.Field
 	OgPrice             apijson.Field
+	PricingModel        apijson.Field
 	Quantity            apijson.Field
 	SingleQuantityPrice apijson.Field
 	TaxCategory         apijson.Field
@@ -907,6 +984,7 @@ type checkoutSessionPreviewResponseProductCartAddonJSON struct {
 	TaxRate             apijson.Field
 	Description         apijson.Field
 	DiscountAmount      apijson.Field
+	PriceBreakdown      apijson.Field
 	Tax                 apijson.Field
 	raw                 string
 	ExtraFields         map[string]apijson.Field
@@ -1004,8 +1082,24 @@ func (r CheckoutSessionNewParams) MarshalJSON() (data []byte, err error) {
 
 type CheckoutSessionPreviewParams struct {
 	CheckoutSessionRequest CheckoutSessionRequestParam `json:"checkout_session_request" api:"required"`
+	// Shows the translated name, description and unit of the catalog entities in this
+	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
+	// with no translation, an unknown code, or no code shows the base text.
+	//
+	// Do not send a text from a localized response back in a create or update request.
+	// The base text then changes to the translated text.
+	Locale param.Field[string] `query:"locale"`
 }
 
 func (r CheckoutSessionPreviewParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r.CheckoutSessionRequest)
+}
+
+// URLQuery serializes [CheckoutSessionPreviewParams]'s query parameters as
+// `url.Values`.
+func (r CheckoutSessionPreviewParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
