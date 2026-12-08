@@ -88,6 +88,9 @@ type Refund struct {
 	Customer CustomerLimitedDetails `json:"customer" api:"required"`
 	// If true the refund is a partial refund
 	IsPartial bool `json:"is_partial" api:"required"`
+	// True when Dodo Payments made this refund automatically because of an Ethoca
+	// alert on the payment. An Ethoca alert refund is always a full refund.
+	IsRefundedByEthoca bool `json:"is_refunded_by_ethoca" api:"required"`
 	// Additional metadata stored with the refund.
 	Metadata Metadata `json:"metadata" api:"required"`
 	// The unique identifier of the payment associated with the refund.
@@ -122,6 +125,7 @@ type refundJSON struct {
 	CreatedAt                 apijson.Field
 	Customer                  apijson.Field
 	IsPartial                 apijson.Field
+	IsRefundedByEthoca        apijson.Field
 	Metadata                  apijson.Field
 	PaymentID                 apijson.Field
 	RefundID                  apijson.Field
@@ -201,7 +205,9 @@ func (r RefundNewParams) MarshalJSON() (data []byte, err error) {
 type RefundNewParamsItem struct {
 	// The id of the item (i.e. `product_id` or `addon_id`)
 	ItemID param.Field[string] `json:"item_id" api:"required"`
-	// The amount to refund. if None the whole item is refunded
+	// The amount to refund, in the smallest unit of the request `currency`. Without
+	// `currency`, the amount is in the settlement currency. If null, the whole item is
+	// refunded.
 	Amount param.Field[int64] `json:"amount"`
 	// Specify if tax is inclusive of the refund. Default true.
 	TaxInclusive param.Field[bool] `json:"tax_inclusive"`

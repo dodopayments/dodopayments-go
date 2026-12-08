@@ -41,7 +41,11 @@ func TestPaymentNewWithOptionalParams(t *testing.T) {
 		ProductCart: dodopayments.F([]dodopayments.OneTimeProductCartItemParam{{
 			ProductID: dodopayments.F("product_id"),
 			Quantity:  dodopayments.F(int64(0)),
-			Amount:    dodopayments.F(int64(0)),
+			Addons: dodopayments.F([]dodopayments.AttachAddonParam{{
+				AddonID:  dodopayments.F("addon_id"),
+				Quantity: dodopayments.F(int64(0)),
+			}}),
+			Amount: dodopayments.F(int64(0)),
 		}}),
 		AdaptiveCurrencyFeesInclusive: dodopayments.F(true),
 		AllowedPaymentMethodTypes:     dodopayments.F([]dodopayments.PaymentMethodTypes{dodopayments.PaymentMethodTypesACH}),
