@@ -94,7 +94,8 @@ func (r *UsageEventService) Get(ctx context.Context, eventID string, opts ...opt
 //   - **Event name filtering**: Filter by event type/name
 //   - **Meter-based filtering**: Use a meter ID to apply the meter's event name and
 //     filter criteria automatically
-//   - **Time range filtering**: Filter events within a specific date range
+//   - **Time range filtering**: Filter events within a specific date range. With no
+//     `start`, the endpoint returns the events of the 30 days before `end`
 //   - **Pagination**: Navigate through large result sets
 //
 // ## Meter Integration:
@@ -144,7 +145,8 @@ func (r *UsageEventService) List(ctx context.Context, query UsageEventListParams
 //   - **Event name filtering**: Filter by event type/name
 //   - **Meter-based filtering**: Use a meter ID to apply the meter's event name and
 //     filter criteria automatically
-//   - **Time range filtering**: Filter events within a specific date range
+//   - **Time range filtering**: Filter events within a specific date range. With no
+//     `start`, the endpoint returns the events of the 30 days before `end`
 //   - **Pagination**: Navigate through large result sets
 //
 // ## Meter Integration:
@@ -327,7 +329,8 @@ func (r usageEventIngestResponseJSON) RawJSON() string {
 type UsageEventListParams struct {
 	// Filter events by customer ID
 	CustomerID param.Field[string] `query:"customer_id"`
-	// Filter events created before this timestamp
+	// Filter events created before this timestamp (default: 5 minutes after now, the
+	// latest timestamp that ingestion accepts)
 	End param.Field[time.Time] `query:"end" format:"date-time"`
 	// Filter events by event name. If both event_name and meter_id are provided, they
 	// must match the meter's configured event_name
@@ -339,14 +342,15 @@ type UsageEventListParams struct {
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Number of events to return per page (default: 10)
 	PageSize param.Field[int64] `query:"page_size"`
-	// Filter events created after this timestamp
+	// Filter events created after this timestamp (default: 30 days before `end`, or
+	// before 5 minutes after now when `end` is later)
 	Start param.Field[time.Time] `query:"start" format:"date-time"`
 }
 
 // URLQuery serializes [UsageEventListParams]'s query parameters as `url.Values`.
 func (r UsageEventListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }

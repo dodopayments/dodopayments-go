@@ -31,9 +31,11 @@ func TestCheckoutSessionNewWithOptionalParams(t *testing.T) {
 			ProductCart: dodopayments.F([]dodopayments.ProductItemReqParam{{
 				ProductID: dodopayments.F("product_id"),
 				Quantity:  dodopayments.F(int64(0)),
-				Addons: dodopayments.F([]dodopayments.AttachAddonParam{{
-					AddonID:  dodopayments.F("addon_id"),
-					Quantity: dodopayments.F(int64(0)),
+				Addons: dodopayments.F([]dodopayments.CheckoutAddonParam{{
+					AddonID:     dodopayments.F("addon_id"),
+					Quantity:    dodopayments.F(int64(0)),
+					MaxQuantity: dodopayments.F(int64(1)),
+					MinQuantity: dodopayments.F(int64(0)),
 				}}),
 				Amount: dodopayments.F(int64(0)),
 				CreditEntitlements: dodopayments.F([]dodopayments.ProductItemReqCreditEntitlementParam{{
@@ -65,11 +67,14 @@ func TestCheckoutSessionNewWithOptionalParams(t *testing.T) {
 			}),
 			CustomerBusinessName: dodopayments.F("customer_business_name"),
 			Customization: dodopayments.F(dodopayments.CheckoutSessionCustomizationParam{
-				ForceLanguage:       dodopayments.F("force_language"),
-				PaymentMethodLayout: dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
-				ShowOnDemandTag:     dodopayments.F(true),
-				ShowOrderDetails:    dodopayments.F(true),
-				Theme:               dodopayments.F(dodopayments.CheckoutSessionCustomizationThemeDark),
+				CheckoutVariant:              dodopayments.F(dodopayments.CheckoutSessionCustomizationCheckoutVariantStandard),
+				ForceLanguage:                dodopayments.F("force_language"),
+				PaymentMethodLayout:          dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
+				ShowInlineDiscountInput:      dodopayments.F(true),
+				ShowNonExpressPaymentMethods: dodopayments.F(true),
+				ShowOnDemandTag:              dodopayments.F(true),
+				ShowOrderDetails:             dodopayments.F(true),
+				Theme:                        dodopayments.F(dodopayments.CheckoutSessionCustomizationThemeDark),
 				ThemeConfig: dodopayments.F(dodopayments.ThemeConfigParam{
 					Dark: dodopayments.F(dodopayments.ThemeModeConfigParam{
 						BgPrimary:            dodopayments.F("bg_primary"),
@@ -137,6 +142,7 @@ func TestCheckoutSessionNewWithOptionalParams(t *testing.T) {
 				RequireCardholderName:            dodopayments.F(true),
 				RequirePhoneNumber:               dodopayments.F(true),
 				RequireTaxID:                     dodopayments.F(true),
+				RequireTermsAcceptance:           dodopayments.F(true),
 				SinglePage:                       dodopayments.F(true),
 			}),
 			Force3DS:                 dodopayments.F(true),
@@ -211,9 +217,11 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 			ProductCart: dodopayments.F([]dodopayments.ProductItemReqParam{{
 				ProductID: dodopayments.F("product_id"),
 				Quantity:  dodopayments.F(int64(0)),
-				Addons: dodopayments.F([]dodopayments.AttachAddonParam{{
-					AddonID:  dodopayments.F("addon_id"),
-					Quantity: dodopayments.F(int64(0)),
+				Addons: dodopayments.F([]dodopayments.CheckoutAddonParam{{
+					AddonID:     dodopayments.F("addon_id"),
+					Quantity:    dodopayments.F(int64(0)),
+					MaxQuantity: dodopayments.F(int64(1)),
+					MinQuantity: dodopayments.F(int64(0)),
 				}}),
 				Amount: dodopayments.F(int64(0)),
 				CreditEntitlements: dodopayments.F([]dodopayments.ProductItemReqCreditEntitlementParam{{
@@ -245,11 +253,14 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 			}),
 			CustomerBusinessName: dodopayments.F("customer_business_name"),
 			Customization: dodopayments.F(dodopayments.CheckoutSessionCustomizationParam{
-				ForceLanguage:       dodopayments.F("force_language"),
-				PaymentMethodLayout: dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
-				ShowOnDemandTag:     dodopayments.F(true),
-				ShowOrderDetails:    dodopayments.F(true),
-				Theme:               dodopayments.F(dodopayments.CheckoutSessionCustomizationThemeDark),
+				CheckoutVariant:              dodopayments.F(dodopayments.CheckoutSessionCustomizationCheckoutVariantStandard),
+				ForceLanguage:                dodopayments.F("force_language"),
+				PaymentMethodLayout:          dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
+				ShowInlineDiscountInput:      dodopayments.F(true),
+				ShowNonExpressPaymentMethods: dodopayments.F(true),
+				ShowOnDemandTag:              dodopayments.F(true),
+				ShowOrderDetails:             dodopayments.F(true),
+				Theme:                        dodopayments.F(dodopayments.CheckoutSessionCustomizationThemeDark),
 				ThemeConfig: dodopayments.F(dodopayments.ThemeConfigParam{
 					Dark: dodopayments.F(dodopayments.ThemeModeConfigParam{
 						BgPrimary:            dodopayments.F("bg_primary"),
@@ -317,6 +328,7 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 				RequireCardholderName:            dodopayments.F(true),
 				RequirePhoneNumber:               dodopayments.F(true),
 				RequireTaxID:                     dodopayments.F(true),
+				RequireTermsAcceptance:           dodopayments.F(true),
 				SinglePage:                       dodopayments.F(true),
 			}),
 			Force3DS:                 dodopayments.F(true),
@@ -342,6 +354,7 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 			}),
 			TaxID: dodopayments.F("tax_id"),
 		},
+		Locale: dodopayments.F("locale"),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error
