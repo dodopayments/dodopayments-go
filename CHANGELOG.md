@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.129.0](https://github.com/dodopayments/dodopayments-go/compare/v1.128.0...v1.129.0) (2026-12-08)
+
+
+### Features
+
+* **api:** audit logs, catalog translations, brand policies and Ethoca refunds; list query filters sent as repeated keys ([4d01d86](https://github.com/dodopayments/dodopayments-go/commit/4d01d8603ce30284c4cd9ace0922a6a704ef0d74))
+* **api:** audit logs, catalog translations, brand policies and Ethoca refunds; list query filters sent as repeated keys ([71296eb](https://github.com/dodopayments/dodopayments-go/commit/71296eb6a7b94c68aeca1f632248c72e636b4008))
+
 ## [1.128.0](https://github.com/dodopayments/dodopayments-go/compare/v1.127.0...v1.128.0) (2026-12-08)
 
 
