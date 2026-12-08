@@ -62,6 +62,23 @@ func (r *CheckoutSessionService) Preview(ctx context.Context, params CheckoutSes
 	return res, err
 }
 
+// One add-on of a checkout session line.
+type CheckoutAddonParam struct {
+	AddonID param.Field[string] `json:"addon_id" api:"required"`
+	// Number of units of this addon.
+	Quantity param.Field[int64] `json:"quantity" api:"required"`
+	// The maximum quantity of this add-on for this session, for one unit of the
+	// product. It replaces the add-on maximum. Omit it to keep the add-on maximum.
+	MaxQuantity param.Field[int64] `json:"max_quantity"`
+	// The minimum quantity of this add-on for this session, for one unit of the
+	// product. It replaces the add-on minimum. Omit it to keep the add-on minimum.
+	MinQuantity param.Field[int64] `json:"min_quantity"`
+}
+
+func (r CheckoutAddonParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
 type CheckoutSessionBillingAddressParam struct {
 	// Two-letter ISO country code (ISO 3166-1 alpha-2)
 	Country param.Field[CountryCode] `json:"country" api:"required"`
@@ -495,7 +512,7 @@ type ProductItemReqParam struct {
 	Quantity  param.Field[int64]  `json:"quantity" api:"required"`
 	// The add-ons of this product line. A subscription line bills them on each
 	// renewal. A one-time line charges them one time.
-	Addons param.Field[[]ProductItemReqAddonParam] `json:"addons"`
+	Addons param.Field[[]CheckoutAddonParam] `json:"addons"`
 	// Amount the customer pays if pay_what_you_want is enabled. If disabled then
 	// amount will be ignored Represented in the lowest denomination of the currency
 	// (e.g., cents for USD). For example, to charge $1.00, pass `100`. Only applicable
@@ -512,23 +529,6 @@ type ProductItemReqParam struct {
 }
 
 func (r ProductItemReqParam) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalRoot(r)
-}
-
-// One add-on of a checkout session line.
-type ProductItemReqAddonParam struct {
-	AddonID param.Field[string] `json:"addon_id" api:"required"`
-	// Number of units of this addon.
-	Quantity param.Field[int64] `json:"quantity" api:"required"`
-	// The maximum quantity of this add-on for this session, for one unit of the
-	// product. It replaces the add-on maximum. Omit it to keep the add-on maximum.
-	MaxQuantity param.Field[int64] `json:"max_quantity"`
-	// The minimum quantity of this add-on for this session, for one unit of the
-	// product. It replaces the add-on minimum. Omit it to keep the add-on minimum.
-	MinQuantity param.Field[int64] `json:"min_quantity"`
-}
-
-func (r ProductItemReqAddonParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 

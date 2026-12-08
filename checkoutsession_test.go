@@ -31,7 +31,7 @@ func TestCheckoutSessionNewWithOptionalParams(t *testing.T) {
 			ProductCart: dodopayments.F([]dodopayments.ProductItemReqParam{{
 				ProductID: dodopayments.F("product_id"),
 				Quantity:  dodopayments.F(int64(0)),
-				Addons: dodopayments.F([]dodopayments.ProductItemReqAddonParam{{
+				Addons: dodopayments.F([]dodopayments.CheckoutAddonParam{{
 					AddonID:     dodopayments.F("addon_id"),
 					Quantity:    dodopayments.F(int64(0)),
 					MaxQuantity: dodopayments.F(int64(1)),
@@ -217,7 +217,7 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 			ProductCart: dodopayments.F([]dodopayments.ProductItemReqParam{{
 				ProductID: dodopayments.F("product_id"),
 				Quantity:  dodopayments.F(int64(0)),
-				Addons: dodopayments.F([]dodopayments.ProductItemReqAddonParam{{
+				Addons: dodopayments.F([]dodopayments.CheckoutAddonParam{{
 					AddonID:     dodopayments.F("addon_id"),
 					Quantity:    dodopayments.F(int64(0)),
 					MaxQuantity: dodopayments.F(int64(1)),
