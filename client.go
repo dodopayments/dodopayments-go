@@ -45,6 +45,8 @@ type Client struct {
 	ProductCollections  *ProductCollectionService
 	Moderation          *ModerationService
 	AppInstallation     *AppInstallationService
+	AuditLogs           *AuditLogService
+	SecurityHistory     *SecurityHistoryService
 	WorkloadIdentity    *WorkloadIdentityService
 }
 
@@ -111,6 +113,8 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.ProductCollections = NewProductCollectionService(opts...)
 	r.Moderation = NewModerationService(opts...)
 	r.AppInstallation = NewAppInstallationService(opts...)
+	r.AuditLogs = NewAuditLogService(opts...)
+	r.SecurityHistory = NewSecurityHistoryService(opts...)
 	r.WorkloadIdentity = NewWorkloadIdentityService(opts...)
 
 	return

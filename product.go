@@ -29,6 +29,7 @@ import (
 // the [NewProductService] method instead.
 type ProductService struct {
 	Options         []option.RequestOption
+	Translations    *ProductTranslationService
 	Images          *ProductImageService
 	ShortLinks      *ProductShortLinkService
 	LocalizedPrices *ProductLocalizedPriceService
@@ -40,6 +41,7 @@ type ProductService struct {
 func NewProductService(opts ...option.RequestOption) (r *ProductService) {
 	r = &ProductService{}
 	r.Options = opts
+	r.Translations = NewProductTranslationService(opts...)
 	r.Images = NewProductImageService(opts...)
 	r.ShortLinks = NewProductShortLinkService(opts...)
 	r.LocalizedPrices = NewProductLocalizedPriceService(opts...)
@@ -53,14 +55,14 @@ func (r *ProductService) New(ctx context.Context, body ProductNewParams, opts ..
 	return res, err
 }
 
-func (r *ProductService) Get(ctx context.Context, id string, opts ...option.RequestOption) (res *Product, err error) {
+func (r *ProductService) Get(ctx context.Context, id string, query ProductGetParams, opts ...option.RequestOption) (res *Product, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if id == "" {
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
 	path := fmt.Sprintf("products/%s", id)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
 
@@ -1271,8 +1273,11 @@ type Product struct {
 	// apply).
 	PricingMode PricingMode `json:"pricing_mode" api:"nullable"`
 	// The product collection ID this product belongs to, if any
-	ProductCollectionID string      `json:"product_collection_id" api:"nullable"`
-	JSON                productJSON `json:"-"`
+	ProductCollectionID string `json:"product_collection_id" api:"nullable"`
+	// The note that the receipt email and the receipt PDF of a purchase show for this
+	// product. `null` shows that the product has no note.
+	ReceiptNote string      `json:"receipt_note" api:"nullable"`
+	JSON        productJSON `json:"-"`
 }
 
 // productJSON contains the JSON metadata for the struct [Product]
@@ -1299,6 +1304,7 @@ type productJSON struct {
 	Name                        apijson.Field
 	PricingMode                 apijson.Field
 	ProductCollectionID         apijson.Field
+	ReceiptNote                 apijson.Field
 	raw                         string
 	ExtraFields                 map[string]apijson.Field
 }
@@ -1500,6 +1506,9 @@ type ProductNewParams struct {
 	// /products/{id}/localized-prices apply at checkout. NULL means base-only
 	// (existing behavior).
 	PricingMode param.Field[PricingMode] `json:"pricing_mode"`
+	// The note that the receipt email and the receipt PDF of a purchase show for this
+	// product, 1 to 1000 characters, not only white space.
+	ReceiptNote param.Field[string] `json:"receipt_note"`
 }
 
 func (r ProductNewParams) MarshalJSON() (data []byte, err error) {
@@ -1518,6 +1527,24 @@ type ProductNewParamsDigitalProductDelivery struct {
 
 func (r ProductNewParamsDigitalProductDelivery) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+type ProductGetParams struct {
+	// Shows the translated name, description and unit of the catalog entities in this
+	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
+	// with no translation, an unknown code, or no code shows the base text.
+	//
+	// Do not send a text from a localized response back in a create or update request.
+	// The base text then changes to the translated text.
+	Locale param.Field[string] `query:"locale"`
+}
+
+// URLQuery serializes [ProductGetParams]'s query parameters as `url.Values`.
+func (r ProductGetParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type ProductUpdateParams struct {
@@ -1576,6 +1603,10 @@ type ProductUpdateParams struct {
 	// archives all active localized rules for this product). Changing to a different
 	// non-null mode also archives any rules whose mode doesn't match the new mode.
 	PricingMode param.Field[PricingMode] `json:"pricing_mode"`
+	// The note that the receipt email and the receipt PDF of a purchase show for this
+	// product, 1 to 1000 characters, not only white space. Send `null` to remove the
+	// note. Omit the field to keep the note.
+	ReceiptNote param.Field[string] `json:"receipt_note"`
 	// Tax category of the product.
 	TaxCategory param.Field[TaxCategory] `json:"tax_category"`
 }
@@ -1605,6 +1636,13 @@ type ProductListParams struct {
 	Archived param.Field[bool] `query:"archived"`
 	// filter by Brand id
 	BrandID param.Field[string] `query:"brand_id"`
+	// Shows the translated name, description and unit of the catalog entities in this
+	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
+	// with no translation, an unknown code, or no code shows the base text.
+	//
+	// Do not send a text from a localized response back in a create or update request.
+	// The base text then changes to the translated text.
+	Locale param.Field[string] `query:"locale"`
 	// Page number default is 0
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size default is 10 max is 100
