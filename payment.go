@@ -111,6 +111,34 @@ func (r *PaymentService) Retry(ctx context.Context, paymentID string, opts ...op
 	return res, err
 }
 
+// The policy links of one brand that the customer accepted at checkout.
+type AcceptedPolicy struct {
+	// The brand of the links. The business id is the primary brand.
+	BrandID        string             `json:"brand_id" api:"required"`
+	TermsOfService string             `json:"terms_of_service" api:"required"`
+	PrivacyPolicy  string             `json:"privacy_policy" api:"nullable"`
+	RefundPolicy   string             `json:"refund_policy" api:"nullable"`
+	JSON           acceptedPolicyJSON `json:"-"`
+}
+
+// acceptedPolicyJSON contains the JSON metadata for the struct [AcceptedPolicy]
+type acceptedPolicyJSON struct {
+	BrandID        apijson.Field
+	TermsOfService apijson.Field
+	PrivacyPolicy  apijson.Field
+	RefundPolicy   apijson.Field
+	raw            string
+	ExtraFields    map[string]apijson.Field
+}
+
+func (r *AcceptedPolicy) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r acceptedPolicyJSON) RawJSON() string {
+	return r.raw
+}
+
 type AttachExistingCustomerParam struct {
 	CustomerID param.Field[string] `json:"customer_id" api:"required"`
 }
@@ -240,7 +268,7 @@ type CustomerLimitedDetails struct {
 	// Additional metadata associated with the customer
 	Metadata Metadata `json:"metadata"`
 	// Phone number of the customer
-	PhoneNumber string                     `json:"phone_number" api:"nullable"`
+	PhoneNumber string                     `json:"phone_number" api:"nullable" format:"password"`
 	JSON        customerLimitedDetailsJSON `json:"-"`
 }
 
@@ -272,7 +300,7 @@ type CustomerRequestParam struct {
 	// persisted and becomes immutable for the session. If omitted here, it can be
 	// provided later via the confirm API.
 	Name        param.Field[string] `json:"name"`
-	PhoneNumber param.Field[string] `json:"phone_number"`
+	PhoneNumber param.Field[string] `json:"phone_number" format:"password"`
 }
 
 func (r CustomerRequestParam) MarshalJSON() (data []byte, err error) {
@@ -403,7 +431,7 @@ type NewCustomerParam struct {
 	// persisted and becomes immutable for the session. If omitted here, it can be
 	// provided later via the confirm API.
 	Name        param.Field[string] `json:"name"`
-	PhoneNumber param.Field[string] `json:"phone_number"`
+	PhoneNumber param.Field[string] `json:"phone_number" format:"password"`
 }
 
 func (r NewCustomerParam) MarshalJSON() (data []byte, err error) {
@@ -415,6 +443,8 @@ func (r NewCustomerParam) implementsCustomerRequestUnionParam() {}
 type OneTimeProductCartItem struct {
 	ProductID string `json:"product_id" api:"required"`
 	Quantity  int64  `json:"quantity" api:"required"`
+	// The add-ons of this product line. The payment charges each add-on one time.
+	Addons []AttachAddon `json:"addons" api:"nullable"`
 	// Amount the customer pays if pay_what_you_want is enabled. If disabled then
 	// amount will be ignored Represented in the lowest denomination of the currency
 	// (e.g., cents for USD). For example, to charge $1.00, pass `100`.
@@ -427,6 +457,7 @@ type OneTimeProductCartItem struct {
 type oneTimeProductCartItemJSON struct {
 	ProductID   apijson.Field
 	Quantity    apijson.Field
+	Addons      apijson.Field
 	Amount      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
@@ -443,6 +474,8 @@ func (r oneTimeProductCartItemJSON) RawJSON() string {
 type OneTimeProductCartItemParam struct {
 	ProductID param.Field[string] `json:"product_id" api:"required"`
 	Quantity  param.Field[int64]  `json:"quantity" api:"required"`
+	// The add-ons of this product line. The payment charges each add-on one time.
+	Addons param.Field[[]AttachAddonParam] `json:"addons"`
 	// Amount the customer pays if pay_what_you_want is enabled. If disabled then
 	// amount will be ignored Represented in the lowest denomination of the currency
 	// (e.g., cents for USD). For example, to charge $1.00, pass `100`.
@@ -454,6 +487,9 @@ func (r OneTimeProductCartItemParam) MarshalJSON() (data []byte, err error) {
 }
 
 type Payment struct {
+	// The policy links that the customer accepted, one item for each brand. Empty when
+	// `terms_accepted` is false.
+	AcceptedPolicies []AcceptedPolicy `json:"accepted_policies" api:"required"`
 	// Billing address details for payments
 	Billing BillingAddress `json:"billing" api:"required"`
 	// brand id this payment belongs to
@@ -515,6 +551,10 @@ type Payment struct {
 	// empty for a one-time payment. It holds the value of `subscription_id` when the
 	// payment names one subscription.
 	SubscriptionIDs []string `json:"subscription_ids" api:"required"`
+	// True when the customer accepted the policy links of the merchant at checkout. A
+	// later payment of the same subscription (a renewal, a retry or a plan change)
+	// shows the acceptance of the first payment of the subscription.
+	TermsAccepted bool `json:"terms_accepted" api:"required"`
 	// Total amount charged to the customer including tax, in the currency's smallest
 	// unit (e.g. cents for USD, yen for JPY, fils for KWD — see the currency's decimal
 	// places)
@@ -594,6 +634,9 @@ type Payment struct {
 	// Amount of tax collected in the currency's smallest unit (e.g. cents for USD, yen
 	// for JPY, fils for KWD)
 	Tax int64 `json:"tax" api:"nullable"`
+	// The time when the customer accepted the policy links. Null when `terms_accepted`
+	// is false.
+	TermsAcceptedAt time.Time `json:"terms_accepted_at" api:"nullable" format:"date-time"`
 	// How the cardholder completed the 3DS authentication. The value is null when the
 	// processor does not report it.
 	ThreeDSFlow ThreeDSFlow `json:"three_ds_flow" api:"nullable"`
@@ -611,6 +654,7 @@ type Payment struct {
 
 // paymentJSON contains the JSON metadata for the struct [Payment]
 type paymentJSON struct {
+	AcceptedPolicies         apijson.Field
 	Billing                  apijson.Field
 	BrandID                  apijson.Field
 	BusinessID               apijson.Field
@@ -631,6 +675,7 @@ type paymentJSON struct {
 	SettlementAmount         apijson.Field
 	SettlementCurrency       apijson.Field
 	SubscriptionIDs          apijson.Field
+	TermsAccepted            apijson.Field
 	TotalAmount              apijson.Field
 	CardExpMonth             apijson.Field
 	CardExpYear              apijson.Field
@@ -658,6 +703,7 @@ type paymentJSON struct {
 	Status                   apijson.Field
 	SubscriptionID           apijson.Field
 	Tax                      apijson.Field
+	TermsAcceptedAt          apijson.Field
 	ThreeDSFlow              apijson.Field
 	ThreeDSStatus            apijson.Field
 	ThreeDSVersion           apijson.Field
@@ -693,9 +739,11 @@ func (r PaymentPaymentProvider) IsKnown() bool {
 }
 
 type PaymentProductCart struct {
-	ProductID string                 `json:"product_id" api:"required"`
-	Quantity  int64                  `json:"quantity" api:"required"`
-	JSON      paymentProductCartJSON `json:"-"`
+	ProductID string `json:"product_id" api:"required"`
+	Quantity  int64  `json:"quantity" api:"required"`
+	// The add-ons of this product line. Empty when the line has no add-ons.
+	Addons []AddonCartResponseItem `json:"addons"`
+	JSON   paymentProductCartJSON  `json:"-"`
 }
 
 // paymentProductCartJSON contains the JSON metadata for the struct
@@ -703,6 +751,7 @@ type PaymentProductCart struct {
 type paymentProductCartJSON struct {
 	ProductID   apijson.Field
 	Quantity    apijson.Field
+	Addons      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
 }
@@ -826,11 +875,13 @@ const (
 	PaymentMethodTypesNaverPay                   PaymentMethodTypes = "naver_pay"
 	PaymentMethodTypesPayco                      PaymentMethodTypes = "payco"
 	PaymentMethodTypesSatispay                   PaymentMethodTypes = "satispay"
+	PaymentMethodTypesSplitit                    PaymentMethodTypes = "splitit"
+	PaymentMethodTypesStripeLink                 PaymentMethodTypes = "stripe_link"
 )
 
 func (r PaymentMethodTypes) IsKnown() bool {
 	switch r {
-	case PaymentMethodTypesACH, PaymentMethodTypesAffirm, PaymentMethodTypesAfterpayClearpay, PaymentMethodTypesAlfamart, PaymentMethodTypesAliPay, PaymentMethodTypesAliPayHk, PaymentMethodTypesAlma, PaymentMethodTypesAmazonPay, PaymentMethodTypesApplePay, PaymentMethodTypesAtome, PaymentMethodTypesBacs, PaymentMethodTypesBancontactCard, PaymentMethodTypesBecs, PaymentMethodTypesBenefit, PaymentMethodTypesBizum, PaymentMethodTypesBlik, PaymentMethodTypesBoleto, PaymentMethodTypesBcaBankTransfer, PaymentMethodTypesBniVa, PaymentMethodTypesBriVa, PaymentMethodTypesCardRedirect, PaymentMethodTypesCimbVa, PaymentMethodTypesClassic, PaymentMethodTypesCredit, PaymentMethodTypesCryptoCurrency, PaymentMethodTypesCashapp, PaymentMethodTypesDana, PaymentMethodTypesDanamonVa, PaymentMethodTypesDebit, PaymentMethodTypesDuitNow, PaymentMethodTypesEfecty, PaymentMethodTypesEft, PaymentMethodTypesEps, PaymentMethodTypesFps, PaymentMethodTypesEvoucher, PaymentMethodTypesGiropay, PaymentMethodTypesGivex, PaymentMethodTypesGooglePay, PaymentMethodTypesGoPay, PaymentMethodTypesGcash, PaymentMethodTypesIdeal, PaymentMethodTypesInterac, PaymentMethodTypesIndomaret, PaymentMethodTypesKlarna, PaymentMethodTypesKakaoPay, PaymentMethodTypesLocalBankRedirect, PaymentMethodTypesMandiriVa, PaymentMethodTypesKnet, PaymentMethodTypesMBWay, PaymentMethodTypesMobilePay, PaymentMethodTypesMomo, PaymentMethodTypesMomoAtm, PaymentMethodTypesMultibanco, PaymentMethodTypesOnlineBankingThailand, PaymentMethodTypesOnlineBankingCzechRepublic, PaymentMethodTypesOnlineBankingFinland, PaymentMethodTypesOnlineBankingFpx, PaymentMethodTypesOnlineBankingPoland, PaymentMethodTypesOnlineBankingSlovakia, PaymentMethodTypesOxxo, PaymentMethodTypesPagoEfectivo, PaymentMethodTypesPermataBankTransfer, PaymentMethodTypesOpenBankingUk, PaymentMethodTypesPayBright, PaymentMethodTypesPaypal, PaymentMethodTypesPaze, PaymentMethodTypesPix, PaymentMethodTypesPaySafeCard, PaymentMethodTypesPrzelewy24, PaymentMethodTypesPromptPay, PaymentMethodTypesPse, PaymentMethodTypesRedCompra, PaymentMethodTypesRedPagos, PaymentMethodTypesSamsungPay, PaymentMethodTypesSepa, PaymentMethodTypesSepaBankTransfer, PaymentMethodTypesSofort, PaymentMethodTypesSwish, PaymentMethodTypesTouchNGo, PaymentMethodTypesTrustly, PaymentMethodTypesTwint, PaymentMethodTypesUpiCollect, PaymentMethodTypesUpiIntent, PaymentMethodTypesVipps, PaymentMethodTypesVietQr, PaymentMethodTypesVenmo, PaymentMethodTypesWalley, PaymentMethodTypesWeChatPay, PaymentMethodTypesSevenEleven, PaymentMethodTypesLawson, PaymentMethodTypesMiniStop, PaymentMethodTypesFamilyMart, PaymentMethodTypesSeicomart, PaymentMethodTypesPayEasy, PaymentMethodTypesLocalBankTransfer, PaymentMethodTypesMifinity, PaymentMethodTypesOpenBankingPis, PaymentMethodTypesDirectCarrierBilling, PaymentMethodTypesInstantBankTransfer, PaymentMethodTypesBillie, PaymentMethodTypesZip, PaymentMethodTypesRevolutPay, PaymentMethodTypesNaverPay, PaymentMethodTypesPayco, PaymentMethodTypesSatispay:
+	case PaymentMethodTypesACH, PaymentMethodTypesAffirm, PaymentMethodTypesAfterpayClearpay, PaymentMethodTypesAlfamart, PaymentMethodTypesAliPay, PaymentMethodTypesAliPayHk, PaymentMethodTypesAlma, PaymentMethodTypesAmazonPay, PaymentMethodTypesApplePay, PaymentMethodTypesAtome, PaymentMethodTypesBacs, PaymentMethodTypesBancontactCard, PaymentMethodTypesBecs, PaymentMethodTypesBenefit, PaymentMethodTypesBizum, PaymentMethodTypesBlik, PaymentMethodTypesBoleto, PaymentMethodTypesBcaBankTransfer, PaymentMethodTypesBniVa, PaymentMethodTypesBriVa, PaymentMethodTypesCardRedirect, PaymentMethodTypesCimbVa, PaymentMethodTypesClassic, PaymentMethodTypesCredit, PaymentMethodTypesCryptoCurrency, PaymentMethodTypesCashapp, PaymentMethodTypesDana, PaymentMethodTypesDanamonVa, PaymentMethodTypesDebit, PaymentMethodTypesDuitNow, PaymentMethodTypesEfecty, PaymentMethodTypesEft, PaymentMethodTypesEps, PaymentMethodTypesFps, PaymentMethodTypesEvoucher, PaymentMethodTypesGiropay, PaymentMethodTypesGivex, PaymentMethodTypesGooglePay, PaymentMethodTypesGoPay, PaymentMethodTypesGcash, PaymentMethodTypesIdeal, PaymentMethodTypesInterac, PaymentMethodTypesIndomaret, PaymentMethodTypesKlarna, PaymentMethodTypesKakaoPay, PaymentMethodTypesLocalBankRedirect, PaymentMethodTypesMandiriVa, PaymentMethodTypesKnet, PaymentMethodTypesMBWay, PaymentMethodTypesMobilePay, PaymentMethodTypesMomo, PaymentMethodTypesMomoAtm, PaymentMethodTypesMultibanco, PaymentMethodTypesOnlineBankingThailand, PaymentMethodTypesOnlineBankingCzechRepublic, PaymentMethodTypesOnlineBankingFinland, PaymentMethodTypesOnlineBankingFpx, PaymentMethodTypesOnlineBankingPoland, PaymentMethodTypesOnlineBankingSlovakia, PaymentMethodTypesOxxo, PaymentMethodTypesPagoEfectivo, PaymentMethodTypesPermataBankTransfer, PaymentMethodTypesOpenBankingUk, PaymentMethodTypesPayBright, PaymentMethodTypesPaypal, PaymentMethodTypesPaze, PaymentMethodTypesPix, PaymentMethodTypesPaySafeCard, PaymentMethodTypesPrzelewy24, PaymentMethodTypesPromptPay, PaymentMethodTypesPse, PaymentMethodTypesRedCompra, PaymentMethodTypesRedPagos, PaymentMethodTypesSamsungPay, PaymentMethodTypesSepa, PaymentMethodTypesSepaBankTransfer, PaymentMethodTypesSofort, PaymentMethodTypesSwish, PaymentMethodTypesTouchNGo, PaymentMethodTypesTrustly, PaymentMethodTypesTwint, PaymentMethodTypesUpiCollect, PaymentMethodTypesUpiIntent, PaymentMethodTypesVipps, PaymentMethodTypesVietQr, PaymentMethodTypesVenmo, PaymentMethodTypesWalley, PaymentMethodTypesWeChatPay, PaymentMethodTypesSevenEleven, PaymentMethodTypesLawson, PaymentMethodTypesMiniStop, PaymentMethodTypesFamilyMart, PaymentMethodTypesSeicomart, PaymentMethodTypesPayEasy, PaymentMethodTypesLocalBankTransfer, PaymentMethodTypesMifinity, PaymentMethodTypesOpenBankingPis, PaymentMethodTypesDirectCarrierBilling, PaymentMethodTypesInstantBankTransfer, PaymentMethodTypesBillie, PaymentMethodTypesZip, PaymentMethodTypesRevolutPay, PaymentMethodTypesNaverPay, PaymentMethodTypesPayco, PaymentMethodTypesSatispay, PaymentMethodTypesSplitit, PaymentMethodTypesStripeLink:
 		return true
 	}
 	return false
@@ -858,6 +909,9 @@ type RefundListItem struct {
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// If true the refund is a partial refund
 	IsPartial bool `json:"is_partial" api:"required"`
+	// True when Dodo Payments made this refund automatically because of an Ethoca
+	// alert on the payment. An Ethoca alert refund is always a full refund.
+	IsRefundedByEthoca bool `json:"is_refunded_by_ethoca" api:"required"`
 	// The unique identifier of the payment associated with the refund.
 	PaymentID string `json:"payment_id" api:"required"`
 	// The unique identifier of the refund.
@@ -888,6 +942,7 @@ type refundListItemJSON struct {
 	BusinessID                apijson.Field
 	CreatedAt                 apijson.Field
 	IsPartial                 apijson.Field
+	IsRefundedByEthoca        apijson.Field
 	PaymentID                 apijson.Field
 	RefundID                  apijson.Field
 	Status                    apijson.Field
@@ -986,7 +1041,7 @@ func (r ThreeDSStatus) IsKnown() bool {
 type PaymentNewResponse struct {
 	// Client secret used to load Dodo checkout SDK NOTE : Dodo checkout SDK will be
 	// coming soon
-	ClientSecret string `json:"client_secret" api:"required"`
+	ClientSecret string `json:"client_secret" api:"required" format:"password"`
 	// Limited details about the customer making the payment
 	Customer CustomerLimitedDetails `json:"customer" api:"required"`
 	// Additional metadata associated with the payment
@@ -1343,7 +1398,7 @@ type PaymentListParams struct {
 // URLQuery serializes [PaymentListParams]'s query parameters as `url.Values`.
 func (r PaymentListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -1542,7 +1597,7 @@ type PaymentGetLineItemsParams struct {
 // `url.Values`.
 func (r PaymentGetLineItemsParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
