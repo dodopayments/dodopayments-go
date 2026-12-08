@@ -1051,7 +1051,7 @@ type EntitlementGetParams struct {
 // URLQuery serializes [EntitlementGetParams]'s query parameters as `url.Values`.
 func (r EntitlementGetParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -1093,7 +1093,7 @@ type EntitlementListParams struct {
 // URLQuery serializes [EntitlementListParams]'s query parameters as `url.Values`.
 func (r EntitlementListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
