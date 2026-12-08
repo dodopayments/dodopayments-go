@@ -1,13 +1,5 @@
 # Changelog
 
-## [1.128.0](https://github.com/dodopayments/dodopayments-go/compare/v1.127.0...v1.128.0) (2026-12-08)
-
-
-### Features
-
-* **client:** send an X-Idempotency-Key with each call that is not a GET ([13ad674](https://github.com/dodopayments/dodopayments-go/commit/13ad6741fe1afadf30bd30fbc651a278493827e5))
-* **client:** send an X-Idempotency-Key with each call that is not a GET ([16b22fd](https://github.com/dodopayments/dodopayments-go/commit/16b22fd822cdb382ccefbf96025b03e4b7fd0faa))
-
 ## [1.127.0](https://github.com/dodopayments/dodopayments-go/compare/v1.126.0...v1.127.0) (2026-11-16)
 
 
