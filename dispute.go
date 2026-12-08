@@ -88,6 +88,9 @@ type Dispute struct {
 	DisputeStatus DisputeStatus `json:"dispute_status" api:"required"`
 	// The unique identifier of the payment associated with the dispute.
 	PaymentID string `json:"payment_id" api:"required"`
+	// The time by which the merchant must respond to the dispute, in UTC. An open
+	// dispute that has no response by this time is accepted.
+	RespondBy time.Time `json:"respond_by" api:"required" format:"date-time"`
 	// Whether the dispute was resolved by Rapid Dispute Resolution
 	IsResolvedByRdr bool `json:"is_resolved_by_rdr" api:"nullable"`
 	// Remarks
@@ -105,6 +108,7 @@ type disputeJSON struct {
 	DisputeStage    apijson.Field
 	DisputeStatus   apijson.Field
 	PaymentID       apijson.Field
+	RespondBy       apijson.Field
 	IsResolvedByRdr apijson.Field
 	Remarks         apijson.Field
 	raw             string
@@ -156,6 +160,8 @@ func (r DisputeStatus) IsKnown() bool {
 }
 
 type GetDispute struct {
+	// The policy links that the customer accepted, one item for each brand.
+	AcceptedPolicies []AcceptedPolicy `json:"accepted_policies" api:"required"`
 	// The amount involved in the dispute, represented as a string to accommodate
 	// precision.
 	Amount string `json:"amount" api:"required"`
@@ -178,36 +184,46 @@ type GetDispute struct {
 	// The unique identifier of the payment associated with the dispute.
 	PaymentID string `json:"payment_id" api:"required"`
 	// Which processor handled the underlying payment. `stripe` / `adyen` for BYOP
-	// routes (the merchant's own Hyperswitch connector); `dodo` for everything Dodo
+	// routes (the merchant's own payment connector); `dodo` for everything Dodo
 	// processed itself.
 	PaymentProvider GetDisputePaymentProvider `json:"payment_provider" api:"required"`
+	// The time by which the merchant must respond to the dispute, in UTC. An open
+	// dispute that has no response by this time is accepted.
+	RespondBy time.Time `json:"respond_by" api:"required" format:"date-time"`
 	// Whether the dispute was resolved by Rapid Dispute Resolution
 	IsResolvedByRdr bool `json:"is_resolved_by_rdr" api:"nullable"`
 	// Reason for the dispute
 	Reason string `json:"reason" api:"nullable"`
 	// Remarks
-	Remarks string         `json:"remarks" api:"nullable"`
-	JSON    getDisputeJSON `json:"-"`
+	Remarks string `json:"remarks" api:"nullable"`
+	// The time when the customer accepted the policy links of the merchant at
+	// checkout. For a payment of a subscription, this is the acceptance of the first
+	// payment. Null when the customer accepted no policy links.
+	TermsAcceptedAt time.Time      `json:"terms_accepted_at" api:"nullable" format:"date-time"`
+	JSON            getDisputeJSON `json:"-"`
 }
 
 // getDisputeJSON contains the JSON metadata for the struct [GetDispute]
 type getDisputeJSON struct {
-	Amount          apijson.Field
-	BrandID         apijson.Field
-	BusinessID      apijson.Field
-	CreatedAt       apijson.Field
-	Currency        apijson.Field
-	Customer        apijson.Field
-	DisputeID       apijson.Field
-	DisputeStage    apijson.Field
-	DisputeStatus   apijson.Field
-	PaymentID       apijson.Field
-	PaymentProvider apijson.Field
-	IsResolvedByRdr apijson.Field
-	Reason          apijson.Field
-	Remarks         apijson.Field
-	raw             string
-	ExtraFields     map[string]apijson.Field
+	AcceptedPolicies apijson.Field
+	Amount           apijson.Field
+	BrandID          apijson.Field
+	BusinessID       apijson.Field
+	CreatedAt        apijson.Field
+	Currency         apijson.Field
+	Customer         apijson.Field
+	DisputeID        apijson.Field
+	DisputeStage     apijson.Field
+	DisputeStatus    apijson.Field
+	PaymentID        apijson.Field
+	PaymentProvider  apijson.Field
+	RespondBy        apijson.Field
+	IsResolvedByRdr  apijson.Field
+	Reason           apijson.Field
+	Remarks          apijson.Field
+	TermsAcceptedAt  apijson.Field
+	raw              string
+	ExtraFields      map[string]apijson.Field
 }
 
 func (r *GetDispute) UnmarshalJSON(data []byte) (err error) {
@@ -219,7 +235,7 @@ func (r getDisputeJSON) RawJSON() string {
 }
 
 // Which processor handled the underlying payment. `stripe` / `adyen` for BYOP
-// routes (the merchant's own Hyperswitch connector); `dodo` for everything Dodo
+// routes (the merchant's own payment connector); `dodo` for everything Dodo
 // processed itself.
 type GetDisputePaymentProvider string
 
@@ -259,6 +275,9 @@ type DisputeListResponse struct {
 	// routes (the merchant's own payment connector); `dodo` for everything Dodo
 	// processed itself.
 	PaymentProvider DisputeListResponsePaymentProvider `json:"payment_provider" api:"required"`
+	// The time by which the merchant must respond to the dispute, in UTC. An open
+	// dispute that has no response by this time is accepted.
+	RespondBy time.Time `json:"respond_by" api:"required" format:"date-time"`
 	// Whether the dispute was resolved by Rapid Dispute Resolution
 	IsResolvedByRdr bool                    `json:"is_resolved_by_rdr" api:"nullable"`
 	JSON            disputeListResponseJSON `json:"-"`
@@ -276,6 +295,7 @@ type disputeListResponseJSON struct {
 	DisputeStatus   apijson.Field
 	PaymentID       apijson.Field
 	PaymentProvider apijson.Field
+	RespondBy       apijson.Field
 	IsResolvedByRdr apijson.Field
 	raw             string
 	ExtraFields     map[string]apijson.Field
@@ -328,7 +348,7 @@ type DisputeListParams struct {
 // URLQuery serializes [DisputeListParams]'s query parameters as `url.Values`.
 func (r DisputeListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
