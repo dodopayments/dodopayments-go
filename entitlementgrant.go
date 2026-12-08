@@ -216,7 +216,7 @@ type LicenseKeyGrant struct {
 	// decrements it, so it is a live count and not a total.
 	ActivationsUsed int64 `json:"activations_used" api:"required"`
 	// Issued license key.
-	Key string `json:"key" api:"required"`
+	Key string `json:"key" api:"required" format:"password"`
 	// Current status of the license key. Activation fails unless it is `active`, so a
 	// client can warn before the customer tries.
 	Status LicenseKeyStatus `json:"status" api:"required"`
@@ -287,7 +287,7 @@ func (r EntitlementGrantListParamsStatus) IsKnown() bool {
 
 type EntitlementGrantFulfillLicenseKeyParams struct {
 	// The license key value to deliver to the customer.
-	Key param.Field[string] `json:"key" api:"required"`
+	Key param.Field[string] `json:"key" api:"required" format:"password"`
 	// Per-key activation limit. Defaults to the entitlement's license-key
 	// configuration.
 	ActivationsLimit param.Field[int64] `json:"activations_limit"`

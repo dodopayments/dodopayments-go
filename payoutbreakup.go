@@ -38,7 +38,13 @@ func NewPayoutBreakupService(opts ...option.RequestOption) (r *PayoutBreakupServ
 // Returns the breakdown of a payout by event type (payments, refunds, disputes,
 // fees, etc.) in the payout's currency. Each amount is proportionally allocated
 // based on USD equivalent values, ensuring the total sums exactly to the payout
-// amount.
+// amount. A settlement batch payout shows a row in the payout currency at its
+// native amount, and a row in a different currency at the mid-market rate of the
+// payout's conversion. The `currency_conversion` line holds only the conversion
+// fee. The `carried_over` line holds the opening balance from the switch to
+// settlement batches and the older rows that the last earlier payout already
+// covered. The `unattributed` line shows the payout amount that the rows do not
+// account for.
 func (r *PayoutBreakupService) Get(ctx context.Context, payoutID string, opts ...option.RequestOption) (res *[]PayoutBreakupGetResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if payoutID == "" {
@@ -69,7 +75,8 @@ func (r *PayoutBreakupService) Get(ctx context.Context, payoutID string, opts ..
 type PayoutBreakupGetResponse struct {
 	// The type of balance ledger event (e.g., "payment", "refund", "dispute",
 	// "payment_fees"), or `unattributed` for the payout amount the entries do not
-	// account for.
+	// account for. A settlement batch payout shows `carried_over` for its opening
+	// balance and the older entries up to the last earlier payout.
 	EventType string `json:"event_type" api:"required"`
 	// Total amount for this event type in the payout's currency, in that currency's
 	// smallest unit (cents for USD, yen for JPY, fils for KWD).
