@@ -224,3 +224,107 @@ func (r *CursorPagePaginationAutoPager[T]) Err() error {
 func (r *CursorPagePaginationAutoPager[T]) Index() int {
 	return r.run
 }
+
+type ItemsCursorPagination[T any] struct {
+	Items      []T                       `json:"items"`
+	NextCursor string                    `json:"next_cursor"`
+	JSON       itemsCursorPaginationJSON `json:"-"`
+	cfg        *requestconfig.RequestConfig
+	res        *http.Response
+}
+
+// itemsCursorPaginationJSON contains the JSON metadata for the struct
+// [ItemsCursorPagination[T]]
+type itemsCursorPaginationJSON struct {
+	Items       apijson.Field
+	NextCursor  apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ItemsCursorPagination[T]) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r itemsCursorPaginationJSON) RawJSON() string {
+	return r.raw
+}
+
+// GetNextPage returns the next page as defined by this pagination style. When
+// there is no next page, this function will return a 'nil' for the page value, but
+// will not return an error
+func (r *ItemsCursorPagination[T]) GetNextPage() (res *ItemsCursorPagination[T], err error) {
+	if len(r.Items) == 0 {
+		return nil, nil
+	}
+	next := r.NextCursor
+	if len(next) == 0 {
+		return nil, nil
+	}
+	cfg := r.cfg.Clone(r.cfg.Context)
+	err = cfg.Apply(option.WithQuery("cursor", next))
+	if err != nil {
+		return nil, err
+	}
+	var raw *http.Response
+	cfg.ResponseInto = &raw
+	cfg.ResponseBodyInto = &res
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+func (r *ItemsCursorPagination[T]) SetPageConfig(cfg *requestconfig.RequestConfig, res *http.Response) {
+	if r == nil {
+		r = &ItemsCursorPagination[T]{}
+	}
+	r.cfg = cfg
+	r.res = res
+}
+
+type ItemsCursorPaginationAutoPager[T any] struct {
+	page *ItemsCursorPagination[T]
+	cur  T
+	idx  int
+	run  int
+	err  error
+}
+
+func NewItemsCursorPaginationAutoPager[T any](page *ItemsCursorPagination[T], err error) *ItemsCursorPaginationAutoPager[T] {
+	return &ItemsCursorPaginationAutoPager[T]{
+		page: page,
+		err:  err,
+	}
+}
+
+func (r *ItemsCursorPaginationAutoPager[T]) Next() bool {
+	if r.page == nil || len(r.page.Items) == 0 {
+		return false
+	}
+	if r.idx >= len(r.page.Items) {
+		r.idx = 0
+		r.page, r.err = r.page.GetNextPage()
+		if r.err != nil || r.page == nil || len(r.page.Items) == 0 {
+			return false
+		}
+	}
+	r.cur = r.page.Items[r.idx]
+	r.run += 1
+	r.idx += 1
+	return true
+}
+
+func (r *ItemsCursorPaginationAutoPager[T]) Current() T {
+	return r.cur
+}
+
+func (r *ItemsCursorPaginationAutoPager[T]) Err() error {
+	return r.err
+}
+
+func (r *ItemsCursorPaginationAutoPager[T]) Index() int {
+	return r.run
+}
