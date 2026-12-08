@@ -595,7 +595,7 @@ type CreditEntitlementBalanceListParams struct {
 // `url.Values`.
 func (r CreditEntitlementBalanceListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -635,7 +635,7 @@ type CreditEntitlementBalanceListGrantsParams struct {
 // parameters as `url.Values`.
 func (r CreditEntitlementBalanceListGrantsParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -675,7 +675,7 @@ type CreditEntitlementBalanceListLedgerParams struct {
 // parameters as `url.Values`.
 func (r CreditEntitlementBalanceListLedgerParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }

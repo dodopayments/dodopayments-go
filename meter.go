@@ -462,7 +462,7 @@ type MeterGetParams struct {
 // URLQuery serializes [MeterGetParams]'s query parameters as `url.Values`.
 func (r MeterGetParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -500,7 +500,7 @@ type MeterListParams struct {
 // URLQuery serializes [MeterListParams]'s query parameters as `url.Values`.
 func (r MeterListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
