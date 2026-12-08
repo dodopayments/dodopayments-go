@@ -1044,15 +1044,24 @@ type InvoiceLine struct {
 	Quantity int64 `json:"quantity" api:"required"`
 	Tax      int64 `json:"tax" api:"required"`
 	// `true` when `amount` includes `tax`.
-	TaxInclusive   bool      `json:"tax_inclusive" api:"required"`
-	UnitAmount     int64     `json:"unit_amount" api:"required"`
-	AddonID        string    `json:"addon_id" api:"nullable"`
-	Description    string    `json:"description" api:"nullable"`
-	Name           string    `json:"name" api:"nullable"`
-	PeriodEnd      time.Time `json:"period_end" api:"nullable" format:"date-time"`
-	PeriodStart    time.Time `json:"period_start" api:"nullable" format:"date-time"`
-	ProductID      string    `json:"product_id" api:"nullable"`
-	SubscriptionID string    `json:"subscription_id" api:"nullable"`
+	TaxInclusive bool      `json:"tax_inclusive" api:"required"`
+	UnitAmount   int64     `json:"unit_amount" api:"required"`
+	AddonID      string    `json:"addon_id" api:"nullable"`
+	Description  string    `json:"description" api:"nullable"`
+	Name         string    `json:"name" api:"nullable"`
+	PeriodEnd    time.Time `json:"period_end" api:"nullable" format:"date-time"`
+	PeriodStart  time.Time `json:"period_start" api:"nullable" format:"date-time"`
+	// The pricing caption of a Volume or Graduated addon line, for example "Graduated
+	// pricing: 10 × $9.00 + 15 × $7.20". It uses the amount of the line. Absent for
+	// each other line.
+	PricingCaption string `json:"pricing_caption" api:"nullable"`
+	// The pricing model of an addon line. It is `flat` for an addon line with no
+	// tiers. Absent for each other line.
+	PricingModel AddonPricingModel `json:"pricing_model" api:"nullable"`
+	ProductID    string            `json:"product_id" api:"nullable"`
+	// The subscription of the line. An addon line with no subscription belongs to the
+	// one-time product in `product_id`.
+	SubscriptionID string `json:"subscription_id" api:"nullable"`
 	// Tax percent times 100. For example, 1800 is 18%.
 	TaxRate int64           `json:"tax_rate" api:"nullable"`
 	JSON    invoiceLineJSON `json:"-"`
@@ -1071,6 +1080,8 @@ type invoiceLineJSON struct {
 	Name           apijson.Field
 	PeriodEnd      apijson.Field
 	PeriodStart    apijson.Field
+	PricingCaption apijson.Field
+	PricingModel   apijson.Field
 	ProductID      apijson.Field
 	SubscriptionID apijson.Field
 	TaxRate        apijson.Field
@@ -1654,7 +1665,7 @@ type InvoiceListParams struct {
 // URLQuery serializes [InvoiceListParams]'s query parameters as `url.Values`.
 func (r InvoiceListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -1782,7 +1793,7 @@ func (r InvoicePreviewParams) MarshalJSON() (data []byte, err error) {
 // URLQuery serializes [InvoicePreviewParams]'s query parameters as `url.Values`.
 func (r InvoicePreviewParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -2016,7 +2027,7 @@ type InvoicePreviewExistingParams struct {
 // `url.Values`.
 func (r InvoicePreviewExistingParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }

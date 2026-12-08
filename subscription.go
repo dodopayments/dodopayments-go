@@ -48,14 +48,14 @@ func (r *SubscriptionService) New(ctx context.Context, body SubscriptionNewParam
 	return res, err
 }
 
-func (r *SubscriptionService) Get(ctx context.Context, subscriptionID string, opts ...option.RequestOption) (res *Subscription, err error) {
+func (r *SubscriptionService) Get(ctx context.Context, subscriptionID string, query SubscriptionGetParams, opts ...option.RequestOption) (res *Subscription, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if subscriptionID == "" {
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
 	path := fmt.Sprintf("subscriptions/%s", subscriptionID)
-	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
 
@@ -270,8 +270,10 @@ func (r *SubscriptionService) GetUsageHistoryAutoPaging(ctx context.Context, sub
 	return pagination.NewDefaultPageNumberPaginationAutoPager(r.GetUsageHistory(ctx, subscriptionID, query, opts...))
 }
 
-// Creates an invoice-led subscription and a paid $0 invoice for the trial. The
-// first invoice after the trial bills at `trial_ends_at`.
+// Creates an invoice-led subscription and a first invoice for the trial. A free
+// trial gets a paid $0 invoice. A paid trial gets an open invoice for the trial
+// fee, and the subscription starts when the customer pays it. The first invoice
+// after the trial bills the full price at `trial_ends_at`.
 func (r *SubscriptionService) StartTrial(ctx context.Context, params SubscriptionStartTrialParams, opts ...option.RequestOption) (res *SubscriptionStartTrialResponse, err error) {
 	if params.IdempotencyKey.Present {
 		opts = append(opts, option.WithHeader("Idempotency-Key", fmt.Sprintf("%v", params.IdempotencyKey)))
@@ -316,6 +318,29 @@ func (r *AddonCartResponseItem) UnmarshalJSON(data []byte) (err error) {
 }
 
 func (r addonCartResponseItemJSON) RawJSON() string {
+	return r.raw
+}
+
+type AttachAddon struct {
+	AddonID string `json:"addon_id" api:"required"`
+	// Number of units of this addon.
+	Quantity int64           `json:"quantity" api:"required"`
+	JSON     attachAddonJSON `json:"-"`
+}
+
+// attachAddonJSON contains the JSON metadata for the struct [AttachAddon]
+type attachAddonJSON struct {
+	AddonID     apijson.Field
+	Quantity    apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *AttachAddon) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r attachAddonJSON) RawJSON() string {
 	return r.raw
 }
 
@@ -1144,7 +1169,7 @@ type SubscriptionNewResponse struct {
 	SubscriptionID string `json:"subscription_id" api:"required"`
 	// Client secret used to load Dodo checkout SDK NOTE : Dodo checkout SDK will be
 	// coming soon
-	ClientSecret string `json:"client_secret" api:"nullable"`
+	ClientSecret string `json:"client_secret" api:"nullable" format:"password"`
 	// DEPRECATED: Use discount_ids instead. Returns the first discount's ID if
 	// present.
 	//
@@ -1194,9 +1219,11 @@ func (r subscriptionNewResponseJSON) RawJSON() string {
 }
 
 type SubscriptionNewResponseOneTimeProductCart struct {
-	ProductID string                                        `json:"product_id" api:"required"`
-	Quantity  int64                                         `json:"quantity" api:"required"`
-	JSON      subscriptionNewResponseOneTimeProductCartJSON `json:"-"`
+	ProductID string `json:"product_id" api:"required"`
+	Quantity  int64  `json:"quantity" api:"required"`
+	// The add-ons of this product line. Empty when the line has no add-ons.
+	Addons []AddonCartResponseItem                       `json:"addons"`
+	JSON   subscriptionNewResponseOneTimeProductCartJSON `json:"-"`
 }
 
 // subscriptionNewResponseOneTimeProductCartJSON contains the JSON metadata for the
@@ -1204,6 +1231,7 @@ type SubscriptionNewResponseOneTimeProductCart struct {
 type subscriptionNewResponseOneTimeProductCartJSON struct {
 	ProductID   apijson.Field
 	Quantity    apijson.Field
+	Addons      apijson.Field
 	raw         string
 	ExtraFields map[string]apijson.Field
 }
@@ -1402,7 +1430,7 @@ func (r subscriptionListResponseDiscountJSON) RawJSON() string {
 // for all three routes, so each route keeps its own.
 type SubscriptionChangePlanResponse struct {
 	// Client secret for an embedded checkout.
-	ClientSecret string `json:"client_secret" api:"nullable"`
+	ClientSecret string `json:"client_secret" api:"nullable" format:"password"`
 	// When the link stops working.
 	ExpiresOn time.Time `json:"expires_on" api:"nullable" format:"date-time"`
 	// The invoice that bills the plan change. Set only for an invoice-led
@@ -1518,12 +1546,17 @@ type SubscriptionPreviewChangePlanResponseImmediateChargeLineItem struct {
 	Description     string                                                            `json:"description" api:"nullable"`
 	FreeThreshold   int64                                                             `json:"free_threshold"`
 	Name            string                                                            `json:"name" api:"nullable"`
-	PricePerUnit    string                                                            `json:"price_per_unit"`
-	ProductID       string                                                            `json:"product_id"`
-	ProrationFactor float64                                                           `json:"proration_factor"`
-	Quantity        int64                                                             `json:"quantity"`
-	Subtotal        int64                                                             `json:"subtotal"`
-	Tax             int64                                                             `json:"tax" api:"nullable"`
+	// The tiers that set the line price, in the addon currency. Absent for a flat
+	// addon. `unit_price` of a graduated addon is an average.
+	PriceBreakdown PriceBreakdown `json:"price_breakdown" api:"nullable"`
+	PricePerUnit   string         `json:"price_per_unit"`
+	// The pricing model of the addon line.
+	PricingModel    AddonPricingModel `json:"pricing_model"`
+	ProductID       string            `json:"product_id"`
+	ProrationFactor float64           `json:"proration_factor"`
+	Quantity        int64             `json:"quantity"`
+	Subtotal        int64             `json:"subtotal"`
+	Tax             int64             `json:"tax" api:"nullable"`
 	// Represents the different categories of taxation applicable to various products
 	// and services.
 	TaxCategory   TaxCategory                                                      `json:"tax_category"`
@@ -1546,7 +1579,9 @@ type subscriptionPreviewChangePlanResponseImmediateChargeLineItemJSON struct {
 	Description     apijson.Field
 	FreeThreshold   apijson.Field
 	Name            apijson.Field
+	PriceBreakdown  apijson.Field
 	PricePerUnit    apijson.Field
+	PricingModel    apijson.Field
 	ProductID       apijson.Field
 	ProrationFactor apijson.Field
 	Quantity        apijson.Field
@@ -1677,11 +1712,13 @@ func (r SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsSubscriptio
 }
 
 type SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddon struct {
-	ID              string   `json:"id" api:"required"`
-	Currency        Currency `json:"currency" api:"required"`
-	Name            string   `json:"name" api:"required"`
-	ProrationFactor float64  `json:"proration_factor" api:"required"`
-	Quantity        int64    `json:"quantity" api:"required"`
+	ID       string   `json:"id" api:"required"`
+	Currency Currency `json:"currency" api:"required"`
+	Name     string   `json:"name" api:"required"`
+	// The pricing model of the addon line.
+	PricingModel    AddonPricingModel `json:"pricing_model" api:"required"`
+	ProrationFactor float64           `json:"proration_factor" api:"required"`
+	Quantity        int64             `json:"quantity" api:"required"`
 	// Represents the different categories of taxation applicable to various products
 	// and services.
 	TaxCategory  TaxCategory                                                            `json:"tax_category" api:"required"`
@@ -1690,8 +1727,11 @@ type SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddon struct {
 	Type         SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonType `json:"type" api:"required"`
 	UnitPrice    int64                                                                  `json:"unit_price" api:"required"`
 	Description  string                                                                 `json:"description" api:"nullable"`
-	Tax          int64                                                                  `json:"tax" api:"nullable"`
-	JSON         subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON `json:"-"`
+	// The tiers that set the line price, in the addon currency. Absent for a flat
+	// addon. `unit_price` of a graduated addon is an average.
+	PriceBreakdown PriceBreakdown                                                         `json:"price_breakdown" api:"nullable"`
+	Tax            int64                                                                  `json:"tax" api:"nullable"`
+	JSON           subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON `json:"-"`
 }
 
 // subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON contains
@@ -1701,6 +1741,7 @@ type subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON stru
 	ID              apijson.Field
 	Currency        apijson.Field
 	Name            apijson.Field
+	PricingModel    apijson.Field
 	ProrationFactor apijson.Field
 	Quantity        apijson.Field
 	TaxCategory     apijson.Field
@@ -1709,6 +1750,7 @@ type subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON stru
 	Type            apijson.Field
 	UnitPrice       apijson.Field
 	Description     apijson.Field
+	PriceBreakdown  apijson.Field
 	Tax             apijson.Field
 	raw             string
 	ExtraFields     map[string]apijson.Field
@@ -2009,7 +2051,7 @@ func (r subscriptionGetUsageHistoryResponseMeterJSON) RawJSON() string {
 }
 
 type SubscriptionStartTrialResponse struct {
-	// The paid $0 invoice of the trial.
+	// The first invoice. It covers the trial.
 	InvoiceID      string `json:"invoice_id" api:"required"`
 	SubscriptionID string `json:"subscription_id" api:"required"`
 	// The first invoice after the trial bills at this time.
@@ -2036,7 +2078,7 @@ func (r subscriptionStartTrialResponseJSON) RawJSON() string {
 }
 
 type SubscriptionUpdatePaymentMethodResponse struct {
-	ClientSecret string                                      `json:"client_secret" api:"nullable"`
+	ClientSecret string                                      `json:"client_secret" api:"nullable" format:"password"`
 	ExpiresOn    time.Time                                   `json:"expires_on" api:"nullable" format:"date-time"`
 	PaymentID    string                                      `json:"payment_id" api:"nullable"`
 	PaymentLink  string                                      `json:"payment_link" api:"nullable"`
@@ -2137,6 +2179,24 @@ type SubscriptionNewParams struct {
 
 func (r SubscriptionNewParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+type SubscriptionGetParams struct {
+	// Shows the translated name, description and unit of the catalog entities in this
+	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
+	// with no translation, an unknown code, or no code shows the base text.
+	//
+	// Do not send a text from a localized response back in a create or update request.
+	// The base text then changes to the translated text.
+	Locale param.Field[string] `query:"locale"`
+}
+
+// URLQuery serializes [SubscriptionGetParams]'s query parameters as `url.Values`.
+func (r SubscriptionGetParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }
 
 type SubscriptionUpdateParams struct {
@@ -2250,6 +2310,13 @@ type SubscriptionListParams struct {
 	CreatedAtLte param.Field[time.Time] `query:"created_at_lte" format:"date-time"`
 	// Filter by customer id
 	CustomerID param.Field[string] `query:"customer_id"`
+	// Shows the translated name, description and unit of the catalog entities in this
+	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
+	// with no translation, an unknown code, or no code shows the base text.
+	//
+	// Do not send a text from a localized response back in a create or update request.
+	// The base text then changes to the translated text.
+	Locale param.Field[string] `query:"locale"`
 	// Page number default is 0
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size default is 10 max is 100
@@ -2263,7 +2330,7 @@ type SubscriptionListParams struct {
 // URLQuery serializes [SubscriptionListParams]'s query parameters as `url.Values`.
 func (r SubscriptionListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -2360,7 +2427,7 @@ type SubscriptionGetUsageHistoryParams struct {
 // `url.Values`.
 func (r SubscriptionGetUsageHistoryParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -2375,7 +2442,7 @@ type SubscriptionStartTrialParams struct {
 	BillingAddress param.Field[SubscriptionStartTrialParamsBillingAddress] `json:"billing_address"`
 	// A saved card of the customer. Automatic charge needs it.
 	PaymentMethodID param.Field[string] `json:"payment_method_id"`
-	// The terms of the invoices after the trial.
+	// The terms of the trial fee invoice and of the invoices after the trial.
 	PaymentTerms param.Field[SubscriptionStartTrialParamsPaymentTermsUnion] `json:"payment_terms"`
 	Quantity     param.Field[int64]                                         `json:"quantity"`
 	// `true` keeps each renewal draft for review before it finalises.
@@ -2405,7 +2472,7 @@ func (r SubscriptionStartTrialParamsBillingAddress) MarshalJSON() (data []byte, 
 	return apijson.MarshalRoot(r)
 }
 
-// The terms of the invoices after the trial.
+// The terms of the trial fee invoice and of the invoices after the trial.
 type SubscriptionStartTrialParamsPaymentTerms struct {
 	Type param.Field[SubscriptionStartTrialParamsPaymentTermsType] `json:"type" api:"required"`
 	Days param.Field[int64]                                        `json:"days"`
@@ -2418,7 +2485,7 @@ func (r SubscriptionStartTrialParamsPaymentTerms) MarshalJSON() (data []byte, er
 func (r SubscriptionStartTrialParamsPaymentTerms) implementsSubscriptionStartTrialParamsPaymentTermsUnion() {
 }
 
-// The terms of the invoices after the trial.
+// The terms of the trial fee invoice and of the invoices after the trial.
 //
 // Satisfied by [SubscriptionStartTrialParamsPaymentTermsDueOnReceipt],
 // [SubscriptionStartTrialParamsPaymentTermsNet],
