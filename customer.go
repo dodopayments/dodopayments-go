@@ -187,9 +187,11 @@ type Customer struct {
 	// Blocklist entry behind `blocked_at`, so the dashboard can link to it.
 	BlocklistEntryID string `json:"blocklist_entry_id" api:"nullable"`
 	// Additional metadata for the customer
-	Metadata    Metadata     `json:"metadata"`
-	PhoneNumber string       `json:"phone_number" api:"nullable"`
-	JSON        customerJSON `json:"-"`
+	Metadata    Metadata `json:"metadata"`
+	PhoneNumber string   `json:"phone_number" api:"nullable" format:"password"`
+	// The language of the customer emails. `null` gives English.
+	PreferredLocale Locale       `json:"preferred_locale" api:"nullable"`
+	JSON            customerJSON `json:"-"`
 }
 
 // customerJSON contains the JSON metadata for the struct [Customer]
@@ -203,6 +205,7 @@ type customerJSON struct {
 	BlocklistEntryID apijson.Field
 	Metadata         apijson.Field
 	PhoneNumber      apijson.Field
+	PreferredLocale  apijson.Field
 	raw              string
 	ExtraFields      map[string]apijson.Field
 }
@@ -398,8 +401,15 @@ func (r customerGetPaymentMethodsResponseJSON) RawJSON() string {
 type CustomerGetPaymentMethodsResponseItem struct {
 	PaymentMethod   CustomerGetPaymentMethodsResponseItemsPaymentMethod `json:"payment_method" api:"required"`
 	PaymentMethodID string                                              `json:"payment_method_id" api:"required"`
-	Card            CustomerGetPaymentMethodsResponseItemsCard          `json:"card" api:"nullable"`
-	LastUsedAt      time.Time                                           `json:"last_used_at" api:"nullable" format:"date-time"`
+	// False for a card that is saved without its card number, only with its mandate
+	// (RBI card-on-file rules for cards issued in India). Renewals and other
+	// merchant-initiated charges can use it. A payment that the customer starts
+	// cannot: the customer must enter the card details again. True for every other
+	// saved payment method.
+	VaultStored bool `json:"vault_stored" api:"required"`
+	// The card behind a payment method, as a succeeded payment recorded it.
+	Card       CustomerGetPaymentMethodsResponseItemsCard `json:"card" api:"nullable"`
+	LastUsedAt time.Time                                  `json:"last_used_at" api:"nullable" format:"date-time"`
 	// All supported payment method types.
 	//
 	// Used for disabled-payment-methods filtering and validation.
@@ -413,6 +423,7 @@ type CustomerGetPaymentMethodsResponseItem struct {
 type customerGetPaymentMethodsResponseItemJSON struct {
 	PaymentMethod     apijson.Field
 	PaymentMethodID   apijson.Field
+	VaultStored       apijson.Field
 	Card              apijson.Field
 	LastUsedAt        apijson.Field
 	PaymentMethodType apijson.Field
@@ -457,6 +468,7 @@ func (r CustomerGetPaymentMethodsResponseItemsPaymentMethod) IsKnown() bool {
 	return false
 }
 
+// The card behind a payment method, as a succeeded payment recorded it.
 type CustomerGetPaymentMethodsResponseItemsCard struct {
 	CardHolderName string `json:"card_holder_name" api:"nullable"`
 	// ISO country code alpha2 variant
@@ -496,7 +508,11 @@ type CustomerNewParams struct {
 	Name  param.Field[string] `json:"name" api:"required"`
 	// Additional metadata for the customer
 	Metadata    param.Field[MetadataParam] `json:"metadata"`
-	PhoneNumber param.Field[string]        `json:"phone_number"`
+	PhoneNumber param.Field[string]        `json:"phone_number" format:"password"`
+	// The language of the customer emails, a code from `GET /locales`. With no value,
+	// the emails are in English until a checkout or the customer portal sets a
+	// language.
+	PreferredLocale param.Field[Locale] `json:"preferred_locale"`
 }
 
 func (r CustomerNewParams) MarshalJSON() (data []byte, err error) {
@@ -508,7 +524,11 @@ type CustomerUpdateParams struct {
 	// Additional metadata for the customer
 	Metadata    param.Field[MetadataParam] `json:"metadata"`
 	Name        param.Field[string]        `json:"name"`
-	PhoneNumber param.Field[string]        `json:"phone_number"`
+	PhoneNumber param.Field[string]        `json:"phone_number" format:"password"`
+	// The language of the customer emails, a code from `GET /locales`. A value
+	// replaces the current language, and `null` removes it. Send this field only to
+	// change the language on purpose. With no language, the emails are in English.
+	PreferredLocale param.Field[Locale] `json:"preferred_locale"`
 }
 
 func (r CustomerUpdateParams) MarshalJSON() (data []byte, err error) {
@@ -533,7 +553,7 @@ type CustomerListParams struct {
 // URLQuery serializes [CustomerListParams]'s query parameters as `url.Values`.
 func (r CustomerListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -553,7 +573,7 @@ type CustomerListEntitlementGrantsParams struct {
 // `url.Values`.
 func (r CustomerListEntitlementGrantsParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -609,7 +629,7 @@ type CustomerGetPaymentMethodsParams struct {
 // `url.Values`.
 func (r CustomerGetPaymentMethodsParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
