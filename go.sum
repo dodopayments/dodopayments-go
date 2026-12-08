@@ -1,3 +1,7 @@
+github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=
+github.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=
+github.com/standard-webhooks/standard-webhooks v1.4.2 h1:Jdq692pKw/XDWwUaUWktT+98rdmhly4E1t7plf37z48=
+github.com/standard-webhooks/standard-webhooks v1.4.2/go.mod h1:TEGls4euYF1uDjJSnzBAXDtpTW6IqEEJ088US+tsz/I=
 github.com/standard-webhooks/standard-webhooks/libraries v1.4.2 h1:A7/FofTuJ/zL1oZaw+K4BzGafKMcf3lg1gy6YWF8gPM=
 github.com/standard-webhooks/standard-webhooks/libraries v1.4.2/go.mod h1:L1MQhA6x4dn9r007T033lsaZMv9EmBAdXyU/+EF40fo=
 github.com/tidwall/gjson v1.14.2/go.mod h1:/wbyibRr2FHMks5tjHJ5F8dMZh3AcwJEMf5vlfC0lxk=
