@@ -350,7 +350,7 @@ type UsageEventListParams struct {
 // URLQuery serializes [UsageEventListParams]'s query parameters as `url.Values`.
 func (r UsageEventListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }

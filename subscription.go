@@ -2194,7 +2194,7 @@ type SubscriptionGetParams struct {
 // URLQuery serializes [SubscriptionGetParams]'s query parameters as `url.Values`.
 func (r SubscriptionGetParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -2330,7 +2330,7 @@ type SubscriptionListParams struct {
 // URLQuery serializes [SubscriptionListParams]'s query parameters as `url.Values`.
 func (r SubscriptionListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -2427,7 +2427,7 @@ type SubscriptionGetUsageHistoryParams struct {
 // `url.Values`.
 func (r SubscriptionGetUsageHistoryParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
