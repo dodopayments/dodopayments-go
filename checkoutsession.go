@@ -1099,7 +1099,7 @@ func (r CheckoutSessionPreviewParams) MarshalJSON() (data []byte, err error) {
 // `url.Values`.
 func (r CheckoutSessionPreviewParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
