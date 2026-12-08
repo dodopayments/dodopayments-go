@@ -143,7 +143,7 @@ func (r licenseValidateResponseJSON) RawJSON() string {
 }
 
 type LicenseActivateParams struct {
-	LicenseKey param.Field[string] `json:"license_key" api:"required"`
+	LicenseKey param.Field[string] `json:"license_key" api:"required" format:"password"`
 	Name       param.Field[string] `json:"name" api:"required"`
 }
 
@@ -152,7 +152,7 @@ func (r LicenseActivateParams) MarshalJSON() (data []byte, err error) {
 }
 
 type LicenseDeactivateParams struct {
-	LicenseKey           param.Field[string] `json:"license_key" api:"required"`
+	LicenseKey           param.Field[string] `json:"license_key" api:"required" format:"password"`
 	LicenseKeyInstanceID param.Field[string] `json:"license_key_instance_id" api:"required"`
 }
 
@@ -161,7 +161,7 @@ func (r LicenseDeactivateParams) MarshalJSON() (data []byte, err error) {
 }
 
 type LicenseValidateParams struct {
-	LicenseKey           param.Field[string] `json:"license_key" api:"required"`
+	LicenseKey           param.Field[string] `json:"license_key" api:"required" format:"password"`
 	LicenseKeyInstanceID param.Field[string] `json:"license_key_instance_id"`
 }
 

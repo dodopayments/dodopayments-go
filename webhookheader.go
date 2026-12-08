@@ -89,7 +89,7 @@ func (r webhookHeaderGetResponseJSON) RawJSON() string {
 
 type WebhookHeaderUpdateParams struct {
 	// Object of header-value pair to update or add
-	Headers param.Field[map[string]string] `json:"headers" api:"required"`
+	Headers param.Field[map[string]string] `json:"headers" api:"required" format:"password"`
 }
 
 func (r WebhookHeaderUpdateParams) MarshalJSON() (data []byte, err error) {
