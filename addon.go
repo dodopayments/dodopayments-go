@@ -383,7 +383,7 @@ type AddonGetParams struct {
 // URLQuery serializes [AddonGetParams]'s query parameters as `url.Values`.
 func (r AddonGetParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -442,7 +442,7 @@ type AddonListParams struct {
 // URLQuery serializes [AddonListParams]'s query parameters as `url.Values`.
 func (r AddonListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }

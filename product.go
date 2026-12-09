@@ -1542,7 +1542,7 @@ type ProductGetParams struct {
 // URLQuery serializes [ProductGetParams]'s query parameters as `url.Values`.
 func (r ProductGetParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
@@ -1658,7 +1658,7 @@ type ProductListParams struct {
 // URLQuery serializes [ProductListParams]'s query parameters as `url.Values`.
 func (r ProductListParams) URLQuery() (v url.Values) {
 	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
-		ArrayFormat:  apiquery.ArrayQueryFormatComma,
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
 }
