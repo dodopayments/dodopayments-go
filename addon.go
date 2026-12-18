@@ -209,6 +209,8 @@ type AddonResponse struct {
 	PricingModel AddonPricingModel `json:"pricing_model" api:"required"`
 	// Tax category applied to this Addon
 	TaxCategory TaxCategory `json:"tax_category" api:"required"`
+	// When the addon bills in a trial of its subscription.
+	TrialBilling AddonTrialBilling `json:"trial_billing" api:"required"`
 	// Updated time
 	UpdatedAt time.Time `json:"updated_at" api:"required" format:"date-time"`
 	// Optional description of the Addon
@@ -234,6 +236,7 @@ type addonResponseJSON struct {
 	Price        apijson.Field
 	PricingModel apijson.Field
 	TaxCategory  apijson.Field
+	TrialBilling apijson.Field
 	UpdatedAt    apijson.Field
 	Description  apijson.Field
 	Image        apijson.Field
@@ -249,6 +252,23 @@ func (r *AddonResponse) UnmarshalJSON(data []byte) (err error) {
 
 func (r addonResponseJSON) RawJSON() string {
 	return r.raw
+}
+
+// When an add-on bills while its subscription is in a trial. Outside a trial, both
+// settings bill as a normal add-on.
+type AddonTrialBilling string
+
+const (
+	AddonTrialBillingAtTrialEnd AddonTrialBilling = "at_trial_end"
+	AddonTrialBillingUpfront    AddonTrialBilling = "upfront"
+)
+
+func (r AddonTrialBilling) IsKnown() bool {
+	switch r {
+	case AddonTrialBillingAtTrialEnd, AddonTrialBillingUpfront:
+		return true
+	}
+	return false
 }
 
 // The tiers that set the price of a Volume or Graduated line, with the quantity
@@ -364,6 +384,10 @@ type AddonNewParams struct {
 	PriceTiers param.Field[[]AddonPriceTierParam] `json:"price_tiers"`
 	// The pricing model of the addon. The default is `flat`.
 	PricingModel param.Field[AddonPricingModel] `json:"pricing_model"`
+	// When the addon bills in a trial of its subscription. `at_trial_end` (the
+	// default) bills it with the plan at the trial end. `upfront` charges it at signup
+	// and at each change in the trial, for the time until the trial end.
+	TrialBilling param.Field[AddonTrialBilling] `json:"trial_billing"`
 }
 
 func (r AddonNewParams) MarshalJSON() (data []byte, err error) {
@@ -417,6 +441,10 @@ type AddonUpdateParams struct {
 	PricingModel param.Field[AddonPricingModel] `json:"pricing_model"`
 	// Tax category of the Addon.
 	TaxCategory param.Field[TaxCategory] `json:"tax_category"`
+	// When the addon bills in a trial of its subscription. Omit it to keep the current
+	// value. A change applies to new signups and later changes, not to complete
+	// charges.
+	TrialBilling param.Field[AddonTrialBilling] `json:"trial_billing"`
 }
 
 func (r AddonUpdateParams) MarshalJSON() (data []byte, err error) {

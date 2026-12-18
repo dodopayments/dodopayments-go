@@ -76,8 +76,9 @@ func (r *BrandService) List(ctx context.Context, query BrandListParams, opts ...
 	return res, err
 }
 
-// Archive a brand. Its products, live subscriptions, and product collections move
-// to the `move_products_to` brand. Archive is permanent.
+// Archive a brand. Its products, live subscriptions, product collections, and
+// active website domains move to the `move_products_to` brand. Archive is
+// permanent.
 func (r *BrandService) Archive(ctx context.Context, id string, body BrandArchiveParams, opts ...option.RequestOption) (res *BrandArchiveResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	if id == "" {
@@ -165,16 +166,21 @@ func (r BrandVerificationStatus) IsKnown() bool {
 
 type BrandListResponse struct {
 	// List of brands for this business
-	Items []Brand               `json:"items" api:"required"`
-	JSON  brandListResponseJSON `json:"-"`
+	Items []Brand `json:"items" api:"required"`
+	// The active website domains of the business, the oldest first. The `brand_id` of
+	// each domain is its brand, and the business id is the primary brand. The response
+	// does not have this field while website approval is not available.
+	WebsiteDomains []BrandListResponseWebsiteDomain `json:"website_domains"`
+	JSON           brandListResponseJSON            `json:"-"`
 }
 
 // brandListResponseJSON contains the JSON metadata for the struct
 // [BrandListResponse]
 type brandListResponseJSON struct {
-	Items       apijson.Field
-	raw         string
-	ExtraFields map[string]apijson.Field
+	Items          apijson.Field
+	WebsiteDomains apijson.Field
+	raw            string
+	ExtraFields    map[string]apijson.Field
 }
 
 func (r *BrandListResponse) UnmarshalJSON(data []byte) (err error) {
@@ -183,6 +189,126 @@ func (r *BrandListResponse) UnmarshalJSON(data []byte) (err error) {
 
 func (r brandListResponseJSON) RawJSON() string {
 	return r.raw
+}
+
+type BrandListResponseWebsiteDomain struct {
+	// False when the reviewer failed the domain with no appeal.
+	AppealAllowed bool `json:"appeal_allowed" api:"required"`
+	// The brand of the domain. The business id is the primary brand.
+	BrandID string `json:"brand_id" api:"required"`
+	// True when the merchant can send an appeal now. A domain gets one appeal.
+	CanAppeal bool      `json:"can_appeal" api:"required"`
+	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
+	// The normalized name, for example `cakecoco.com`.
+	DomainName string `json:"domain_name" api:"required"`
+	// True when a shared host, for example `vercel.app`, gives the domain. The
+	// approval applies only to this host.
+	SharedHost bool `json:"shared_host" api:"required"`
+	// The review state of a website domain. The order matches the Postgres enum.
+	Status          BrandListResponseWebsiteDomainsStatus `json:"status" api:"required"`
+	WebsiteDomainID string                                `json:"website_domain_id" api:"required"`
+	// The last appeal of the domain. Null when the domain has no appeal.
+	Appeal BrandListResponseWebsiteDomainsAppeal `json:"appeal" api:"nullable"`
+	// The reason of a failed review.
+	FailureReason string `json:"failure_reason" api:"nullable"`
+	// The reason of an on hold domain. The merchant answers the request for
+	// information.
+	HoldReason string                             `json:"hold_reason" api:"nullable"`
+	JSON       brandListResponseWebsiteDomainJSON `json:"-"`
+}
+
+// brandListResponseWebsiteDomainJSON contains the JSON metadata for the struct
+// [BrandListResponseWebsiteDomain]
+type brandListResponseWebsiteDomainJSON struct {
+	AppealAllowed   apijson.Field
+	BrandID         apijson.Field
+	CanAppeal       apijson.Field
+	CreatedAt       apijson.Field
+	DomainName      apijson.Field
+	SharedHost      apijson.Field
+	Status          apijson.Field
+	WebsiteDomainID apijson.Field
+	Appeal          apijson.Field
+	FailureReason   apijson.Field
+	HoldReason      apijson.Field
+	raw             string
+	ExtraFields     map[string]apijson.Field
+}
+
+func (r *BrandListResponseWebsiteDomain) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r brandListResponseWebsiteDomainJSON) RawJSON() string {
+	return r.raw
+}
+
+// The review state of a website domain. The order matches the Postgres enum.
+type BrandListResponseWebsiteDomainsStatus string
+
+const (
+	BrandListResponseWebsiteDomainsStatusDraft       BrandListResponseWebsiteDomainsStatus = "draft"
+	BrandListResponseWebsiteDomainsStatusUnderReview BrandListResponseWebsiteDomainsStatus = "under_review"
+	BrandListResponseWebsiteDomainsStatusOnHold      BrandListResponseWebsiteDomainsStatus = "on_hold"
+	BrandListResponseWebsiteDomainsStatusApproved    BrandListResponseWebsiteDomainsStatus = "approved"
+	BrandListResponseWebsiteDomainsStatusFailed      BrandListResponseWebsiteDomainsStatus = "failed"
+)
+
+func (r BrandListResponseWebsiteDomainsStatus) IsKnown() bool {
+	switch r {
+	case BrandListResponseWebsiteDomainsStatusDraft, BrandListResponseWebsiteDomainsStatusUnderReview, BrandListResponseWebsiteDomainsStatusOnHold, BrandListResponseWebsiteDomainsStatusApproved, BrandListResponseWebsiteDomainsStatusFailed:
+		return true
+	}
+	return false
+}
+
+// The last appeal of the domain. Null when the domain has no appeal.
+type BrandListResponseWebsiteDomainsAppeal struct {
+	// What the merchant changed after the failed review.
+	Note   string                                      `json:"note" api:"required"`
+	SentAt time.Time                                   `json:"sent_at" api:"required" format:"date-time"`
+	Status BrandListResponseWebsiteDomainsAppealStatus `json:"status" api:"required"`
+	// Null while the appeal waits for a review.
+	DecidedAt time.Time `json:"decided_at" api:"nullable" format:"date-time"`
+	// A page of the domain that shows the change.
+	URL  string                                    `json:"url" api:"nullable"`
+	JSON brandListResponseWebsiteDomainsAppealJSON `json:"-"`
+}
+
+// brandListResponseWebsiteDomainsAppealJSON contains the JSON metadata for the
+// struct [BrandListResponseWebsiteDomainsAppeal]
+type brandListResponseWebsiteDomainsAppealJSON struct {
+	Note        apijson.Field
+	SentAt      apijson.Field
+	Status      apijson.Field
+	DecidedAt   apijson.Field
+	URL         apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *BrandListResponseWebsiteDomainsAppeal) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r brandListResponseWebsiteDomainsAppealJSON) RawJSON() string {
+	return r.raw
+}
+
+type BrandListResponseWebsiteDomainsAppealStatus string
+
+const (
+	BrandListResponseWebsiteDomainsAppealStatusPending  BrandListResponseWebsiteDomainsAppealStatus = "pending"
+	BrandListResponseWebsiteDomainsAppealStatusApproved BrandListResponseWebsiteDomainsAppealStatus = "approved"
+	BrandListResponseWebsiteDomainsAppealStatusRejected BrandListResponseWebsiteDomainsAppealStatus = "rejected"
+)
+
+func (r BrandListResponseWebsiteDomainsAppealStatus) IsKnown() bool {
+	switch r {
+	case BrandListResponseWebsiteDomainsAppealStatusPending, BrandListResponseWebsiteDomainsAppealStatusApproved, BrandListResponseWebsiteDomainsAppealStatusRejected:
+		return true
+	}
+	return false
 }
 
 type BrandArchiveResponse struct {
@@ -196,6 +322,8 @@ type BrandArchiveResponse struct {
 	ProductsMoved int64 `json:"products_moved" api:"required"`
 	// Count of live subscriptions moved to the target brand.
 	SubscriptionsMoved int64 `json:"subscriptions_moved" api:"required"`
+	// The number of active website domains that moved to the target brand.
+	WebsiteDomainsMoved int64 `json:"website_domains_moved" api:"required"`
 	// Brand that received the moved records. Null when no target was given.
 	MovedToBrandID string                   `json:"moved_to_brand_id" api:"nullable"`
 	JSON           brandArchiveResponseJSON `json:"-"`
@@ -204,14 +332,15 @@ type BrandArchiveResponse struct {
 // brandArchiveResponseJSON contains the JSON metadata for the struct
 // [BrandArchiveResponse]
 type brandArchiveResponseJSON struct {
-	ArchivedAt         apijson.Field
-	BrandID            apijson.Field
-	CollectionsMoved   apijson.Field
-	ProductsMoved      apijson.Field
-	SubscriptionsMoved apijson.Field
-	MovedToBrandID     apijson.Field
-	raw                string
-	ExtraFields        map[string]apijson.Field
+	ArchivedAt          apijson.Field
+	BrandID             apijson.Field
+	CollectionsMoved    apijson.Field
+	ProductsMoved       apijson.Field
+	SubscriptionsMoved  apijson.Field
+	WebsiteDomainsMoved apijson.Field
+	MovedToBrandID      apijson.Field
+	raw                 string
+	ExtraFields         map[string]apijson.Field
 }
 
 func (r *BrandArchiveResponse) UnmarshalJSON(data []byte) (err error) {
@@ -287,10 +416,11 @@ func (r BrandListParams) URLQuery() (v url.Values) {
 }
 
 type BrandArchiveParams struct {
-	// Brand that takes over the products and the live subscriptions of the brand you
-	// archive. It must be a brand of the same business, and it must not be archived.
-	// The primary brand (its brand id is the business id) is a valid target. Omit this
-	// field only when the brand holds no products and no live subscriptions.
+	// The brand that gets the products, the live subscriptions, the product
+	// collections and the active website domains of the brand that you archive. It
+	// must be a brand of the same business, and it must not be archived. The primary
+	// brand (its brand id is the business id) is a valid target. Omit this field only
+	// when the brand has none of these records.
 	MoveProductsTo param.Field[string] `json:"move_products_to"`
 }
 

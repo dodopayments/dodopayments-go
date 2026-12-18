@@ -145,7 +145,13 @@ func TestSubscriptionUpdateWithOptionalParams(t *testing.T) {
 			CancellationComment:     dodopayments.F("cancellation_comment"),
 			CancellationFeedback:    dodopayments.F(dodopayments.CancellationFeedbackTooExpensive),
 			CreditEntitlementCart: dodopayments.F([]dodopayments.SubscriptionUpdateParamsCreditEntitlementCart{{
-				CreditEntitlementID:        dodopayments.F("credit_entitlement_id"),
+				CreditEntitlementID: dodopayments.F("credit_entitlement_id"),
+				AutoTopUp: dodopayments.F(dodopayments.AutoTopUpRequestParam{
+					Enabled:             dodopayments.F(true),
+					Credits:             dodopayments.F("credits"),
+					MaxRefillsPerPeriod: dodopayments.F(int64(0)),
+					Threshold:           dodopayments.F("threshold"),
+				}),
 				CreditsAmount:              dodopayments.F("credits_amount"),
 				ExpiresAfterDays:           dodopayments.F(int64(0)),
 				LowBalanceThresholdPercent: dodopayments.F(int64(0)),
@@ -165,12 +171,14 @@ func TestSubscriptionUpdateWithOptionalParams(t *testing.T) {
 			Metadata: dodopayments.F(dodopayments.MetadataParam{
 				"foo": shared.UnionString("string"),
 			}),
-			NextBillingDate:            dodopayments.F(time.Now()),
-			Pause:                      dodopayments.F(true),
-			Status:                     dodopayments.F(dodopayments.SubscriptionStatusPending),
-			SubscriptionPeriodCount:    dodopayments.F(int64(0)),
-			SubscriptionPeriodInterval: dodopayments.F(dodopayments.TimeIntervalDay),
-			TaxID:                      dodopayments.F("tax_id"),
+			NextBillingDate:             dodopayments.F(time.Now()),
+			Pause:                       dodopayments.F(true),
+			Status:                      dodopayments.F(dodopayments.SubscriptionStatusPending),
+			SubscriptionPeriodCount:     dodopayments.F(int64(0)),
+			SubscriptionPeriodInterval:  dodopayments.F(dodopayments.TimeIntervalDay),
+			TaxID:                       dodopayments.F("tax_id"),
+			UsageThresholdAmount:        dodopayments.F(int64(0)),
+			UsageThresholdFailureAction: dodopayments.F(dodopayments.UsageThresholdFailureActionHold),
 		},
 	)
 	if err != nil {

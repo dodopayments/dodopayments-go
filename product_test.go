@@ -43,8 +43,14 @@ func TestProductNewWithOptionalParams(t *testing.T) {
 		Addons:      dodopayments.F([]string{"string"}),
 		BrandID:     dodopayments.F("brand_id"),
 		CreditEntitlements: dodopayments.F([]dodopayments.AttachCreditEntitlementParam{{
-			CreditEntitlementID:          dodopayments.F("credit_entitlement_id"),
-			CreditsAmount:                dodopayments.F("credits_amount"),
+			CreditEntitlementID: dodopayments.F("credit_entitlement_id"),
+			CreditsAmount:       dodopayments.F("credits_amount"),
+			AutoTopUp: dodopayments.F(dodopayments.AutoTopUpRequestParam{
+				Enabled:             dodopayments.F(true),
+				Credits:             dodopayments.F("credits"),
+				MaxRefillsPerPeriod: dodopayments.F(int64(0)),
+				Threshold:           dodopayments.F("threshold"),
+			}),
 			Currency:                     dodopayments.F(dodopayments.CurrencyAed),
 			ExpiresAfterDays:             dodopayments.F(int64(0)),
 			LowBalanceThresholdPercent:   dodopayments.F(int64(0)),
@@ -138,8 +144,14 @@ func TestProductUpdateWithOptionalParams(t *testing.T) {
 			Addons:  dodopayments.F([]string{"string"}),
 			BrandID: dodopayments.F("brand_id"),
 			CreditEntitlements: dodopayments.F([]dodopayments.AttachCreditEntitlementParam{{
-				CreditEntitlementID:          dodopayments.F("credit_entitlement_id"),
-				CreditsAmount:                dodopayments.F("credits_amount"),
+				CreditEntitlementID: dodopayments.F("credit_entitlement_id"),
+				CreditsAmount:       dodopayments.F("credits_amount"),
+				AutoTopUp: dodopayments.F(dodopayments.AutoTopUpRequestParam{
+					Enabled:             dodopayments.F(true),
+					Credits:             dodopayments.F("credits"),
+					MaxRefillsPerPeriod: dodopayments.F(int64(0)),
+					Threshold:           dodopayments.F("threshold"),
+				}),
 				Currency:                     dodopayments.F(dodopayments.CurrencyAed),
 				ExpiresAfterDays:             dodopayments.F(int64(0)),
 				LowBalanceThresholdPercent:   dodopayments.F(int64(0)),
