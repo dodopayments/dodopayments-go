@@ -66,10 +66,12 @@ func (r *PayoutBreakupService) Get(ctx context.Context, payoutID string, opts ..
 //     balance an earlier cycle left over. A cycle of refunds and disputes produces a
 //     large positive value.
 //   - Negative: the entries come to more than the payout, and the remainder funds a
-//     later payout. This is the common case, for two reasons. The walk that claims
-//     the entries stops at the first one that reaches its target, so it passes the
-//     target by part of an entry. The target is also the gross debit, which holds
-//     the payout fee, and the fee is not a line here.
+//     later payout. This is the common case. The walk that claims the entries stops
+//     at the first one that reaches its target, so it passes the target by part of
+//     an entry.
+//
+// The payout fee and its reversal are lines, because the fee row is tagged to the
+// payout.
 //
 // The row is absent when the two are equal.
 type PayoutBreakupGetResponse struct {
