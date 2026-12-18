@@ -377,9 +377,11 @@ func (r CancellationFeedback) IsKnown() bool {
 
 // Response struct representing credit entitlement cart details for a subscription
 type CreditEntitlementCartResponse struct {
-	CreditEntitlementID   string `json:"credit_entitlement_id" api:"required"`
-	CreditEntitlementName string `json:"credit_entitlement_name" api:"required"`
-	CreditsAmount         string `json:"credits_amount" api:"required"`
+	// Auto top-up settings of this credit entitlement on the subscription.
+	AutoTopUp             AutoTopUpResponse `json:"auto_top_up" api:"required"`
+	CreditEntitlementID   string            `json:"credit_entitlement_id" api:"required"`
+	CreditEntitlementName string            `json:"credit_entitlement_name" api:"required"`
+	CreditsAmount         string            `json:"credits_amount" api:"required"`
 	// Customer's current overage balance for this entitlement
 	OverageBalance string `json:"overage_balance" api:"required"`
 	// Controls how overage is handled at the end of a billing cycle.
@@ -397,7 +399,13 @@ type CreditEntitlementCartResponse struct {
 	RemainingBalance string `json:"remaining_balance" api:"required"`
 	RolloverEnabled  bool   `json:"rollover_enabled" api:"required"`
 	// Unit label for the credit entitlement (e.g., "API Calls", "Tokens")
-	Unit                       string `json:"unit" api:"required"`
+	Unit string `json:"unit" api:"required"`
+	// True after 3 failed auto top-up refills in sequence. A new payment method or a
+	// turn on ends the pause. Only `GET /subscriptions/{subscription_id}` returns it.
+	AutoTopUpPaused bool `json:"auto_top_up_paused" api:"nullable"`
+	// The auto top-up refills of the current billing period that count toward the cap.
+	// Only `GET /subscriptions/{subscription_id}` returns it.
+	AutoTopUpRefillsThisPeriod int64  `json:"auto_top_up_refills_this_period" api:"nullable"`
 	ExpiresAfterDays           int64  `json:"expires_after_days" api:"nullable"`
 	LowBalanceThresholdPercent int64  `json:"low_balance_threshold_percent" api:"nullable"`
 	MaxRolloverCount           int64  `json:"max_rollover_count" api:"nullable"`
@@ -412,6 +420,7 @@ type CreditEntitlementCartResponse struct {
 // creditEntitlementCartResponseJSON contains the JSON metadata for the struct
 // [CreditEntitlementCartResponse]
 type creditEntitlementCartResponseJSON struct {
+	AutoTopUp                  apijson.Field
 	CreditEntitlementID        apijson.Field
 	CreditEntitlementName      apijson.Field
 	CreditsAmount              apijson.Field
@@ -422,6 +431,8 @@ type creditEntitlementCartResponseJSON struct {
 	RemainingBalance           apijson.Field
 	RolloverEnabled            apijson.Field
 	Unit                       apijson.Field
+	AutoTopUpPaused            apijson.Field
+	AutoTopUpRefillsThisPeriod apijson.Field
 	ExpiresAfterDays           apijson.Field
 	LowBalanceThresholdPercent apijson.Field
 	MaxRolloverCount           apijson.Field
@@ -438,6 +449,40 @@ func (r *CreditEntitlementCartResponse) UnmarshalJSON(data []byte) (err error) {
 }
 
 func (r creditEntitlementCartResponseJSON) RawJSON() string {
+	return r.raw
+}
+
+// One block of renewals at the same amount. A new block starts each time a code
+// ends.
+type FuturePayment struct {
+	// The amount of each renewal, including tax, in the response currency. A block
+	// after a code ends is an estimate: that renewal can round the price again, for
+	// example to a charm price.
+	Amount int64 `json:"amount" api:"required"`
+	// The date of the first renewal of the block.
+	StartsAt time.Time `json:"starts_at" api:"required" format:"date"`
+	// The tax in `amount`. It is an estimate when `amount` is an estimate.
+	Tax int64 `json:"tax" api:"required"`
+	// The number of renewals at this amount. `None` has no end.
+	Cycles int64             `json:"cycles" api:"nullable"`
+	JSON   futurePaymentJSON `json:"-"`
+}
+
+// futurePaymentJSON contains the JSON metadata for the struct [FuturePayment]
+type futurePaymentJSON struct {
+	Amount      apijson.Field
+	StartsAt    apijson.Field
+	Tax         apijson.Field
+	Cycles      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *FuturePayment) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r futurePaymentJSON) RawJSON() string {
 	return r.raw
 }
 
@@ -539,10 +584,24 @@ type ScheduledPlanChange struct {
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// When the change will be applied
 	EffectiveAt time.Time `json:"effective_at" api:"required" format:"date-time"`
+	// The number of `payment_frequency_interval` units in one billing period of the
+	// new plan.
+	PaymentFrequencyCount int64 `json:"payment_frequency_count" api:"required"`
+	// The time unit of one billing period of the new plan.
+	PaymentFrequencyInterval TimeInterval `json:"payment_frequency_interval" api:"required"`
 	// The product ID the subscription will change to
 	ProductID string `json:"product_id" api:"required"`
 	// Quantity for the new plan
 	Quantity int64 `json:"quantity" api:"required"`
+	// The recurring amount of the new plan for one billing period, in the lowest
+	// denomination of the subscription `currency`. It includes the quantity, the
+	// addons and the discounts at the time of the schedule. It does not include usage
+	// charges. When `tax_inclusive` is true, this amount includes the tax. Dodo
+	// Payments converts the amount again at the exchange rate on `effective_at`. Thus
+	// the charged amount can be different.
+	RecurringPreTaxAmount int64 `json:"recurring_pre_tax_amount" api:"required"`
+	// True when `recurring_pre_tax_amount` includes the tax.
+	TaxInclusive bool `json:"tax_inclusive" api:"required"`
 	// Description of the product being changed to
 	ProductDescription string `json:"product_description" api:"nullable"`
 	// Name of the product being changed to
@@ -553,16 +612,20 @@ type ScheduledPlanChange struct {
 // scheduledPlanChangeJSON contains the JSON metadata for the struct
 // [ScheduledPlanChange]
 type scheduledPlanChangeJSON struct {
-	ID                 apijson.Field
-	Addons             apijson.Field
-	CreatedAt          apijson.Field
-	EffectiveAt        apijson.Field
-	ProductID          apijson.Field
-	Quantity           apijson.Field
-	ProductDescription apijson.Field
-	ProductName        apijson.Field
-	raw                string
-	ExtraFields        map[string]apijson.Field
+	ID                       apijson.Field
+	Addons                   apijson.Field
+	CreatedAt                apijson.Field
+	EffectiveAt              apijson.Field
+	PaymentFrequencyCount    apijson.Field
+	PaymentFrequencyInterval apijson.Field
+	ProductID                apijson.Field
+	Quantity                 apijson.Field
+	RecurringPreTaxAmount    apijson.Field
+	TaxInclusive             apijson.Field
+	ProductDescription       apijson.Field
+	ProductName              apijson.Field
+	raw                      string
+	ExtraFields              map[string]apijson.Field
 }
 
 func (r *ScheduledPlanChange) UnmarshalJSON(data []byte) (err error) {
@@ -698,58 +761,67 @@ type Subscription struct {
 	// Per-unit trial amount after discounts, snapshotted at subscription creation
 	// (price currency minor units, pre-quantity, pre-tax). Null for a free trial or no
 	// trial.
-	TrialAmount int64            `json:"trial_amount" api:"nullable"`
-	JSON        subscriptionJSON `json:"-"`
+	TrialAmount int64 `json:"trial_amount" api:"nullable"`
+	// When the unbilled usage reaches this amount, Dodo Payments charges the unbilled
+	// usage at once. Represented in the lowest denomination of the subscription
+	// currency. `null` when the subscription has no usage threshold.
+	UsageThresholdAmount int64 `json:"usage_threshold_amount" api:"nullable"`
+	// The subscription status after a failed threshold payment. `null` when the
+	// subscription has no usage threshold.
+	UsageThresholdFailureAction UsageThresholdFailureAction `json:"usage_threshold_failure_action" api:"nullable"`
+	JSON                        subscriptionJSON            `json:"-"`
 }
 
 // subscriptionJSON contains the JSON metadata for the struct [Subscription]
 type subscriptionJSON struct {
-	Addons                     apijson.Field
-	Billing                    apijson.Field
-	BillingMode                apijson.Field
-	BrandID                    apijson.Field
-	CancelAtNextBillingDate    apijson.Field
-	CreatedAt                  apijson.Field
-	CreditEntitlementCart      apijson.Field
-	Currency                   apijson.Field
-	Customer                   apijson.Field
-	HasPaymentMethod           apijson.Field
-	Metadata                   apijson.Field
-	MeterCreditEntitlementCart apijson.Field
-	Meters                     apijson.Field
-	NextBillingDate            apijson.Field
-	OnDemand                   apijson.Field
-	PaymentFrequencyCount      apijson.Field
-	PaymentFrequencyInterval   apijson.Field
-	PreviousBillingDate        apijson.Field
-	ProductID                  apijson.Field
-	Quantity                   apijson.Field
-	RecurringPreTaxAmount      apijson.Field
-	Status                     apijson.Field
-	SubscriptionID             apijson.Field
-	SubscriptionPeriodCount    apijson.Field
-	SubscriptionPeriodInterval apijson.Field
-	TaxInclusive               apijson.Field
-	TrialPeriodDays            apijson.Field
-	CancellationComment        apijson.Field
-	CancellationFeedback       apijson.Field
-	CancelledAt                apijson.Field
-	CancelledBy                apijson.Field
-	CollectionMethod           apijson.Field
-	CustomFieldResponses       apijson.Field
-	CustomerBusinessName       apijson.Field
-	DiscountCyclesRemaining    apijson.Field
-	DiscountID                 apijson.Field
-	Discounts                  apijson.Field
-	ExpiresAt                  apijson.Field
-	PausedAt                   apijson.Field
-	PaymentMethodID            apijson.Field
-	PaymentTermsDays           apijson.Field
-	ScheduledChange            apijson.Field
-	TaxID                      apijson.Field
-	TrialAmount                apijson.Field
-	raw                        string
-	ExtraFields                map[string]apijson.Field
+	Addons                      apijson.Field
+	Billing                     apijson.Field
+	BillingMode                 apijson.Field
+	BrandID                     apijson.Field
+	CancelAtNextBillingDate     apijson.Field
+	CreatedAt                   apijson.Field
+	CreditEntitlementCart       apijson.Field
+	Currency                    apijson.Field
+	Customer                    apijson.Field
+	HasPaymentMethod            apijson.Field
+	Metadata                    apijson.Field
+	MeterCreditEntitlementCart  apijson.Field
+	Meters                      apijson.Field
+	NextBillingDate             apijson.Field
+	OnDemand                    apijson.Field
+	PaymentFrequencyCount       apijson.Field
+	PaymentFrequencyInterval    apijson.Field
+	PreviousBillingDate         apijson.Field
+	ProductID                   apijson.Field
+	Quantity                    apijson.Field
+	RecurringPreTaxAmount       apijson.Field
+	Status                      apijson.Field
+	SubscriptionID              apijson.Field
+	SubscriptionPeriodCount     apijson.Field
+	SubscriptionPeriodInterval  apijson.Field
+	TaxInclusive                apijson.Field
+	TrialPeriodDays             apijson.Field
+	CancellationComment         apijson.Field
+	CancellationFeedback        apijson.Field
+	CancelledAt                 apijson.Field
+	CancelledBy                 apijson.Field
+	CollectionMethod            apijson.Field
+	CustomFieldResponses        apijson.Field
+	CustomerBusinessName        apijson.Field
+	DiscountCyclesRemaining     apijson.Field
+	DiscountID                  apijson.Field
+	Discounts                   apijson.Field
+	ExpiresAt                   apijson.Field
+	PausedAt                    apijson.Field
+	PaymentMethodID             apijson.Field
+	PaymentTermsDays            apijson.Field
+	ScheduledChange             apijson.Field
+	TaxID                       apijson.Field
+	TrialAmount                 apijson.Field
+	UsageThresholdAmount        apijson.Field
+	UsageThresholdFailureAction apijson.Field
+	raw                         string
+	ExtraFields                 map[string]apijson.Field
 }
 
 func (r *Subscription) UnmarshalJSON(data []byte) (err error) {
@@ -1150,6 +1222,23 @@ func (r UpdateSubscriptionPlanReqOnPaymentFailure) IsKnown() bool {
 	return false
 }
 
+// The subscription status after a failed threshold payment. Both values use the
+// current retries and dunning.
+type UsageThresholdFailureAction string
+
+const (
+	UsageThresholdFailureActionHold     UsageThresholdFailureAction = "hold"
+	UsageThresholdFailureActionContinue UsageThresholdFailureAction = "continue"
+)
+
+func (r UsageThresholdFailureAction) IsKnown() bool {
+	switch r {
+	case UsageThresholdFailureActionHold, UsageThresholdFailureActionContinue:
+		return true
+	}
+	return false
+}
+
 type SubscriptionNewResponse struct {
 	// Addons associated with this subscription
 	Addons []AddonCartResponseItem `json:"addons" api:"required"`
@@ -1325,51 +1414,60 @@ type SubscriptionListResponse struct {
 	// Per-unit trial amount after discounts, snapshotted at subscription creation
 	// (price currency minor units, pre-quantity, pre-tax). Null for a free trial or no
 	// trial.
-	TrialAmount int64                        `json:"trial_amount" api:"nullable"`
-	JSON        subscriptionListResponseJSON `json:"-"`
+	TrialAmount int64 `json:"trial_amount" api:"nullable"`
+	// When the unbilled usage reaches this amount, Dodo Payments charges the unbilled
+	// usage at once. Represented in the lowest denomination of the subscription
+	// currency. `null` when the subscription has no usage threshold.
+	UsageThresholdAmount int64 `json:"usage_threshold_amount" api:"nullable"`
+	// The subscription status after a failed threshold payment. `null` when the
+	// subscription has no usage threshold.
+	UsageThresholdFailureAction UsageThresholdFailureAction  `json:"usage_threshold_failure_action" api:"nullable"`
+	JSON                        subscriptionListResponseJSON `json:"-"`
 }
 
 // subscriptionListResponseJSON contains the JSON metadata for the struct
 // [SubscriptionListResponse]
 type subscriptionListResponseJSON struct {
-	Billing                    apijson.Field
-	BillingMode                apijson.Field
-	CancelAtNextBillingDate    apijson.Field
-	CreatedAt                  apijson.Field
-	Currency                   apijson.Field
-	Customer                   apijson.Field
-	Discounts                  apijson.Field
-	HasPaymentMethod           apijson.Field
-	Metadata                   apijson.Field
-	NextBillingDate            apijson.Field
-	OnDemand                   apijson.Field
-	PaymentFrequencyCount      apijson.Field
-	PaymentFrequencyInterval   apijson.Field
-	PreviousBillingDate        apijson.Field
-	ProductID                  apijson.Field
-	Quantity                   apijson.Field
-	RecurringPreTaxAmount      apijson.Field
-	Status                     apijson.Field
-	SubscriptionID             apijson.Field
-	SubscriptionPeriodCount    apijson.Field
-	SubscriptionPeriodInterval apijson.Field
-	TaxInclusive               apijson.Field
-	TrialPeriodDays            apijson.Field
-	CancelledAt                apijson.Field
-	CancelledBy                apijson.Field
-	CollectionMethod           apijson.Field
-	CustomerBusinessName       apijson.Field
-	DiscountCyclesRemaining    apijson.Field
-	DiscountID                 apijson.Field
-	PausedAt                   apijson.Field
-	PaymentMethodID            apijson.Field
-	PaymentTermsDays           apijson.Field
-	ProductName                apijson.Field
-	ScheduledChange            apijson.Field
-	TaxID                      apijson.Field
-	TrialAmount                apijson.Field
-	raw                        string
-	ExtraFields                map[string]apijson.Field
+	Billing                     apijson.Field
+	BillingMode                 apijson.Field
+	CancelAtNextBillingDate     apijson.Field
+	CreatedAt                   apijson.Field
+	Currency                    apijson.Field
+	Customer                    apijson.Field
+	Discounts                   apijson.Field
+	HasPaymentMethod            apijson.Field
+	Metadata                    apijson.Field
+	NextBillingDate             apijson.Field
+	OnDemand                    apijson.Field
+	PaymentFrequencyCount       apijson.Field
+	PaymentFrequencyInterval    apijson.Field
+	PreviousBillingDate         apijson.Field
+	ProductID                   apijson.Field
+	Quantity                    apijson.Field
+	RecurringPreTaxAmount       apijson.Field
+	Status                      apijson.Field
+	SubscriptionID              apijson.Field
+	SubscriptionPeriodCount     apijson.Field
+	SubscriptionPeriodInterval  apijson.Field
+	TaxInclusive                apijson.Field
+	TrialPeriodDays             apijson.Field
+	CancelledAt                 apijson.Field
+	CancelledBy                 apijson.Field
+	CollectionMethod            apijson.Field
+	CustomerBusinessName        apijson.Field
+	DiscountCyclesRemaining     apijson.Field
+	DiscountID                  apijson.Field
+	PausedAt                    apijson.Field
+	PaymentMethodID             apijson.Field
+	PaymentTermsDays            apijson.Field
+	ProductName                 apijson.Field
+	ScheduledChange             apijson.Field
+	TaxID                       apijson.Field
+	TrialAmount                 apijson.Field
+	UsageThresholdAmount        apijson.Field
+	UsageThresholdFailureAction apijson.Field
+	raw                         string
+	ExtraFields                 map[string]apijson.Field
 }
 
 func (r *SubscriptionListResponse) UnmarshalJSON(data []byte) (err error) {
@@ -1490,8 +1588,11 @@ func (r subscriptionChargeResponseJSON) RawJSON() string {
 type SubscriptionPreviewChangePlanResponse struct {
 	ImmediateCharge SubscriptionPreviewChangePlanResponseImmediateCharge `json:"immediate_charge" api:"required"`
 	// Response struct representing subscription details
-	NewPlan Subscription                              `json:"new_plan" api:"required"`
-	JSON    subscriptionPreviewChangePlanResponseJSON `json:"-"`
+	NewPlan Subscription `json:"new_plan" api:"required"`
+	// The renewals of the new plan, one item each time a code ends. Absent when the
+	// add-on discounts are off.
+	FuturePayments []FuturePayment                           `json:"future_payments" api:"nullable"`
+	JSON           subscriptionPreviewChangePlanResponseJSON `json:"-"`
 }
 
 // subscriptionPreviewChangePlanResponseJSON contains the JSON metadata for the
@@ -1499,6 +1600,7 @@ type SubscriptionPreviewChangePlanResponse struct {
 type subscriptionPreviewChangePlanResponseJSON struct {
 	ImmediateCharge apijson.Field
 	NewPlan         apijson.Field
+	FuturePayments  apijson.Field
 	raw             string
 	ExtraFields     map[string]apijson.Field
 }
@@ -1545,7 +1647,12 @@ type SubscriptionPreviewChangePlanResponseImmediateChargeLineItem struct {
 	ChargeableUnits string                                                            `json:"chargeable_units"`
 	Description     string                                                            `json:"description" api:"nullable"`
 	FreeThreshold   int64                                                             `json:"free_threshold"`
-	Name            string                                                            `json:"name" api:"nullable"`
+	// The amount of the line in `currency` minor units, before `proration_factor`.
+	// Like `unit_price`, it includes the tax when `tax_inclusive` is true. `tax` holds
+	// the tax of the line. `unit_price` is rounded, so `unit_price` times `quantity`
+	// can differ from this value.
+	LineTotal int64  `json:"line_total" api:"nullable"`
+	Name      string `json:"name" api:"nullable"`
 	// The tiers that set the line price, in the addon currency. Absent for a flat
 	// addon. `unit_price` of a graduated addon is an average.
 	PriceBreakdown PriceBreakdown `json:"price_breakdown" api:"nullable"`
@@ -1578,6 +1685,7 @@ type subscriptionPreviewChangePlanResponseImmediateChargeLineItemJSON struct {
 	ChargeableUnits apijson.Field
 	Description     apijson.Field
 	FreeThreshold   apijson.Field
+	LineTotal       apijson.Field
 	Name            apijson.Field
 	PriceBreakdown  apijson.Field
 	PricePerUnit    apijson.Field
@@ -1727,6 +1835,11 @@ type SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddon struct {
 	Type         SubscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonType `json:"type" api:"required"`
 	UnitPrice    int64                                                                  `json:"unit_price" api:"required"`
 	Description  string                                                                 `json:"description" api:"nullable"`
+	// The amount of the line in `currency` minor units, before `proration_factor`.
+	// Like `unit_price`, it includes the tax when `tax_inclusive` is true. `tax` holds
+	// the tax of the line. `unit_price` is rounded, so `unit_price` times `quantity`
+	// can differ from this value.
+	LineTotal int64 `json:"line_total" api:"nullable"`
 	// The tiers that set the line price, in the addon currency. Absent for a flat
 	// addon. `unit_price` of a graduated addon is an average.
 	PriceBreakdown PriceBreakdown                                                         `json:"price_breakdown" api:"nullable"`
@@ -1750,6 +1863,7 @@ type subscriptionPreviewChangePlanResponseImmediateChargeLineItemsAddonJSON stru
 	Type            apijson.Field
 	UnitPrice       apijson.Field
 	Description     apijson.Field
+	LineTotal       apijson.Field
 	PriceBreakdown  apijson.Field
 	Tax             apijson.Field
 	raw             string
@@ -2248,6 +2362,13 @@ type SubscriptionUpdateParams struct {
 	// interval is retained.
 	SubscriptionPeriodInterval param.Field[TimeInterval] `json:"subscription_period_interval"`
 	TaxID                      param.Field[string]       `json:"tax_id"`
+	// When the unbilled usage reaches this amount, Dodo Payments charges the unbilled
+	// usage at once. Represented in the lowest denomination of the subscription
+	// currency. `null` removes the usage threshold. No field keeps the current value.
+	UsageThresholdAmount param.Field[int64] `json:"usage_threshold_amount"`
+	// The subscription status after a failed threshold payment. The subscription must
+	// have a usage threshold. No field keeps the current value.
+	UsageThresholdFailureAction param.Field[UsageThresholdFailureAction] `json:"usage_threshold_failure_action"`
 }
 
 func (r SubscriptionUpdateParams) MarshalJSON() (data []byte, err error) {
@@ -2273,16 +2394,19 @@ func (r SubscriptionUpdateParamsCancelReason) IsKnown() bool {
 }
 
 type SubscriptionUpdateParamsCreditEntitlementCart struct {
-	CreditEntitlementID        param.Field[string] `json:"credit_entitlement_id" api:"required"`
-	CreditsAmount              param.Field[string] `json:"credits_amount"`
-	ExpiresAfterDays           param.Field[int64]  `json:"expires_after_days"`
-	LowBalanceThresholdPercent param.Field[int64]  `json:"low_balance_threshold_percent"`
-	MaxRolloverCount           param.Field[int64]  `json:"max_rollover_count"`
-	OverageEnabled             param.Field[bool]   `json:"overage_enabled"`
-	OverageLimit               param.Field[string] `json:"overage_limit"`
-	RolloverEnabled            param.Field[bool]   `json:"rollover_enabled"`
-	RolloverPercentage         param.Field[int64]  `json:"rollover_percentage"`
-	RolloverTimeframeCount     param.Field[int64]  `json:"rollover_timeframe_count"`
+	CreditEntitlementID param.Field[string] `json:"credit_entitlement_id" api:"required"`
+	// Auto top-up settings of this credit entitlement on the subscription. The object
+	// replaces all 4 settings.
+	AutoTopUp                  param.Field[AutoTopUpRequestParam] `json:"auto_top_up"`
+	CreditsAmount              param.Field[string]                `json:"credits_amount"`
+	ExpiresAfterDays           param.Field[int64]                 `json:"expires_after_days"`
+	LowBalanceThresholdPercent param.Field[int64]                 `json:"low_balance_threshold_percent"`
+	MaxRolloverCount           param.Field[int64]                 `json:"max_rollover_count"`
+	OverageEnabled             param.Field[bool]                  `json:"overage_enabled"`
+	OverageLimit               param.Field[string]                `json:"overage_limit"`
+	RolloverEnabled            param.Field[bool]                  `json:"rollover_enabled"`
+	RolloverPercentage         param.Field[int64]                 `json:"rollover_percentage"`
+	RolloverTimeframeCount     param.Field[int64]                 `json:"rollover_timeframe_count"`
 	// Unit of a duration count (e.g. license-key validity period).
 	RolloverTimeframeInterval param.Field[TimeInterval] `json:"rollover_timeframe_interval"`
 }

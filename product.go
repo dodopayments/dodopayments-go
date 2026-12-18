@@ -205,6 +205,9 @@ type AttachCreditEntitlementParam struct {
 	CreditEntitlementID param.Field[string] `json:"credit_entitlement_id" api:"required"`
 	// Number of credits to grant when this product is purchased
 	CreditsAmount param.Field[string] `json:"credits_amount" api:"required"`
+	// Auto top-up defaults. A new subscription copies them. Null turns auto top-up
+	// off.
+	AutoTopUp param.Field[AutoTopUpRequestParam] `json:"auto_top_up"`
 	// Currency for credit-related pricing
 	Currency param.Field[Currency] `json:"currency"`
 	// Number of days after which credits expire
@@ -274,6 +277,8 @@ func (r CbbProrationBehavior) IsKnown() bool {
 type CreditEntitlementMappingResponse struct {
 	// Unique ID of this mapping
 	ID string `json:"id" api:"required" format:"uuid"`
+	// Auto top-up defaults of the credit entitlement.
+	AutoTopUp AutoTopUpResponse `json:"auto_top_up" api:"required"`
 	// ID of the credit entitlement
 	CreditEntitlementID string `json:"credit_entitlement_id" api:"required"`
 	// Name of the credit entitlement
@@ -319,6 +324,7 @@ type CreditEntitlementMappingResponse struct {
 // [CreditEntitlementMappingResponse]
 type creditEntitlementMappingResponseJSON struct {
 	ID                           apijson.Field
+	AutoTopUp                    apijson.Field
 	CreditEntitlementID          apijson.Field
 	CreditEntitlementName        apijson.Field
 	CreditEntitlementUnit        apijson.Field
@@ -533,6 +539,15 @@ type Price struct {
 	TrialPaymentMethodOptional bool `json:"trial_payment_method_optional"`
 	// Number of days for the trial period. A value of `0` indicates no trial period.
 	TrialPeriodDays int64 `json:"trial_period_days"`
+	// When the unbilled usage of a subscription reaches this amount, Dodo Payments
+	// charges the unbilled usage at once. Represented in the lowest denomination of
+	// the currency. A new subscription copies this value. Null turns it off. In a
+	// `PATCH`, no field keeps the current value.
+	UsageThresholdAmount int64 `json:"usage_threshold_amount" api:"nullable"`
+	// The subscription status after a failed threshold payment. A new subscription
+	// copies this value. Defaults to `continue`. In a `PATCH`, no field keeps the
+	// current value.
+	UsageThresholdFailureAction UsageThresholdFailureAction `json:"usage_threshold_failure_action" api:"nullable"`
 	// Let a customer start a subscription with no card, when the amount due today is
 	// `0` (a native `0` price, or a 100% discount). Defaults to false.
 	ZeroAmountPaymentMethodOptional bool      `json:"zero_amount_payment_method_optional"`
@@ -561,6 +576,8 @@ type priceJSON struct {
 	TrialApplyDiscounts             apijson.Field
 	TrialPaymentMethodOptional      apijson.Field
 	TrialPeriodDays                 apijson.Field
+	UsageThresholdAmount            apijson.Field
+	UsageThresholdFailureAction     apijson.Field
 	ZeroAmountPaymentMethodOptional apijson.Field
 	raw                             string
 	ExtraFields                     map[string]apijson.Field
@@ -872,27 +889,38 @@ type PriceUsageBasedPrice struct {
 	// to `false`.
 	PurchasingPowerParity bool `json:"purchasing_power_parity"`
 	// Indicates if the price is tax inclusive
-	TaxInclusive bool                     `json:"tax_inclusive" api:"nullable"`
-	JSON         priceUsageBasedPriceJSON `json:"-"`
+	TaxInclusive bool `json:"tax_inclusive" api:"nullable"`
+	// When the unbilled usage of a subscription reaches this amount, Dodo Payments
+	// charges the unbilled usage at once. Represented in the lowest denomination of
+	// the currency. A new subscription copies this value. Null turns it off. In a
+	// `PATCH`, no field keeps the current value.
+	UsageThresholdAmount int64 `json:"usage_threshold_amount" api:"nullable"`
+	// The subscription status after a failed threshold payment. A new subscription
+	// copies this value. Defaults to `continue`. In a `PATCH`, no field keeps the
+	// current value.
+	UsageThresholdFailureAction UsageThresholdFailureAction `json:"usage_threshold_failure_action" api:"nullable"`
+	JSON                        priceUsageBasedPriceJSON    `json:"-"`
 }
 
 // priceUsageBasedPriceJSON contains the JSON metadata for the struct
 // [PriceUsageBasedPrice]
 type priceUsageBasedPriceJSON struct {
-	Currency                   apijson.Field
-	FixedPrice                 apijson.Field
-	PaymentFrequencyCount      apijson.Field
-	PaymentFrequencyInterval   apijson.Field
-	SubscriptionPeriodCount    apijson.Field
-	SubscriptionPeriodInterval apijson.Field
-	Type                       apijson.Field
-	Discount                   apijson.Field
-	DiscountBps                apijson.Field
-	Meters                     apijson.Field
-	PurchasingPowerParity      apijson.Field
-	TaxInclusive               apijson.Field
-	raw                        string
-	ExtraFields                map[string]apijson.Field
+	Currency                    apijson.Field
+	FixedPrice                  apijson.Field
+	PaymentFrequencyCount       apijson.Field
+	PaymentFrequencyInterval    apijson.Field
+	SubscriptionPeriodCount     apijson.Field
+	SubscriptionPeriodInterval  apijson.Field
+	Type                        apijson.Field
+	Discount                    apijson.Field
+	DiscountBps                 apijson.Field
+	Meters                      apijson.Field
+	PurchasingPowerParity       apijson.Field
+	TaxInclusive                apijson.Field
+	UsageThresholdAmount        apijson.Field
+	UsageThresholdFailureAction apijson.Field
+	raw                         string
+	ExtraFields                 map[string]apijson.Field
 }
 
 func (r *PriceUsageBasedPrice) UnmarshalJSON(data []byte) (err error) {
@@ -1014,6 +1042,15 @@ type PriceParam struct {
 	TrialPaymentMethodOptional param.Field[bool] `json:"trial_payment_method_optional"`
 	// Number of days for the trial period. A value of `0` indicates no trial period.
 	TrialPeriodDays param.Field[int64] `json:"trial_period_days"`
+	// When the unbilled usage of a subscription reaches this amount, Dodo Payments
+	// charges the unbilled usage at once. Represented in the lowest denomination of
+	// the currency. A new subscription copies this value. Null turns it off. In a
+	// `PATCH`, no field keeps the current value.
+	UsageThresholdAmount param.Field[int64] `json:"usage_threshold_amount"`
+	// The subscription status after a failed threshold payment. A new subscription
+	// copies this value. Defaults to `continue`. In a `PATCH`, no field keeps the
+	// current value.
+	UsageThresholdFailureAction param.Field[UsageThresholdFailureAction] `json:"usage_threshold_failure_action"`
 	// Let a customer start a subscription with no card, when the amount due today is
 	// `0` (a native `0` price, or a 100% discount). Defaults to false.
 	ZeroAmountPaymentMethodOptional param.Field[bool] `json:"zero_amount_payment_method_optional"`
@@ -1211,6 +1248,15 @@ type PriceUsageBasedPriceParam struct {
 	PurchasingPowerParity param.Field[bool] `json:"purchasing_power_parity"`
 	// Indicates if the price is tax inclusive
 	TaxInclusive param.Field[bool] `json:"tax_inclusive"`
+	// When the unbilled usage of a subscription reaches this amount, Dodo Payments
+	// charges the unbilled usage at once. Represented in the lowest denomination of
+	// the currency. A new subscription copies this value. Null turns it off. In a
+	// `PATCH`, no field keeps the current value.
+	UsageThresholdAmount param.Field[int64] `json:"usage_threshold_amount"`
+	// The subscription status after a failed threshold payment. A new subscription
+	// copies this value. Defaults to `continue`. In a `PATCH`, no field keeps the
+	// current value.
+	UsageThresholdFailureAction param.Field[UsageThresholdFailureAction] `json:"usage_threshold_failure_action"`
 }
 
 func (r PriceUsageBasedPriceParam) MarshalJSON() (data []byte, err error) {

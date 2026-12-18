@@ -139,7 +139,8 @@ type Discount struct {
 	// Whether this discount should be preserved when a subscription changes plans.
 	// Default: false (discount is removed on plan change)
 	PreserveOnPlanChange bool `json:"preserve_on_plan_change" api:"required"`
-	// List of product IDs to which this discount is restricted.
+	// The product IDs and the add-on IDs that this discount covers. Empty covers all
+	// items.
 	RestrictedTo []string `json:"restricted_to" api:"required"`
 	// How many times this discount has been used.
 	TimesUsed int64 `json:"times_used" api:"required"`
@@ -269,7 +270,7 @@ type DiscountDetail struct {
 	Position int64 `json:"position" api:"required"`
 	// Whether this discount should be preserved when a subscription changes plans
 	PreserveOnPlanChange bool `json:"preserve_on_plan_change" api:"required"`
-	// List of product IDs to which this discount is restricted
+	// The product IDs and the add-on IDs to which this discount is restricted
 	RestrictedTo []string `json:"restricted_to" api:"required"`
 	// How many times this discount has been used
 	TimesUsed int64 `json:"times_used" api:"required"`
@@ -369,7 +370,9 @@ type DiscountNewParams struct {
 	// Whether this discount should be preserved when a subscription changes plans.
 	// Default: false (discount is removed on plan change)
 	PreserveOnPlanChange param.Field[bool] `json:"preserve_on_plan_change"`
-	// List of product IDs to restrict usage (if any).
+	// The product IDs and the add-on IDs that the code covers. An ID that starts with
+	// `adn_` is an add-on. The code covers only the listed items. No list covers all
+	// items.
 	RestrictedTo param.Field[[]string] `json:"restricted_to"`
 	// When the discount becomes active, if scheduled for the future. NULL = active
 	// immediately. Must be strictly before `expires_at` when both are set.
@@ -456,8 +459,11 @@ type DiscountUpdateParams struct {
 	// Whether this discount should be preserved when a subscription changes plans. If
 	// not provided, the existing value is kept.
 	PreserveOnPlanChange param.Field[bool] `json:"preserve_on_plan_change"`
-	// If present, replaces all restricted product IDs with this new set. To remove all
-	// restrictions, send empty array
+	// If present, replaces the full list with these product IDs and add-on IDs. Omit
+	// it to keep the list. Send an empty array to remove all restrictions. A code made
+	// before add-on discounts covers the add-ons of its listed products while the list
+	// holds no add-on ID. A running subscription keeps its coverage until its next
+	// plan change.
 	RestrictedTo param.Field[[]string] `json:"restricted_to"`
 	// If present, update `starts_at` (double-option: send `null` to clear it).
 	StartsAt param.Field[time.Time] `json:"starts_at" format:"date-time"`
@@ -531,7 +537,7 @@ type DiscountListParams struct {
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size (default = 10, max = 100).
 	PageSize param.Field[int64] `query:"page_size"`
-	// Filter by product restriction (only discounts that apply to this product)
+	// Filter by restriction: only the discounts that list this product ID or add-on ID
 	ProductID param.Field[string] `query:"product_id"`
 }
 
