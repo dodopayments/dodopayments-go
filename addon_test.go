@@ -39,6 +39,7 @@ func TestAddonNewWithOptionalParams(t *testing.T) {
 			Max:       dodopayments.F(int64(0)),
 		}}),
 		PricingModel: dodopayments.F(dodopayments.AddonPricingModelFlat),
+		TrialBilling: dodopayments.F(dodopayments.AddonTrialBillingAtTrialEnd),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error
@@ -107,6 +108,7 @@ func TestAddonUpdateWithOptionalParams(t *testing.T) {
 			}}),
 			PricingModel: dodopayments.F(dodopayments.AddonPricingModelFlat),
 			TaxCategory:  dodopayments.F(dodopayments.TaxCategoryDigitalProducts),
+			TrialBilling: dodopayments.F(dodopayments.AddonTrialBillingAtTrialEnd),
 		},
 	)
 	if err != nil {

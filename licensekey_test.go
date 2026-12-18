@@ -27,11 +27,13 @@ func TestLicenseKeyNewWithOptionalParams(t *testing.T) {
 		option.WithBearerToken("My Bearer Token"),
 	)
 	_, err := client.LicenseKeys.New(context.TODO(), dodopayments.LicenseKeyNewParams{
-		CustomerID:       dodopayments.F("customer_id"),
-		Key:              dodopayments.F("key"),
-		ProductID:        dodopayments.F("product_id"),
-		ActivationsLimit: dodopayments.F(int64(0)),
-		ExpiresAt:        dodopayments.F(time.Now()),
+		CustomerID:        dodopayments.F("customer_id"),
+		Key:               dodopayments.F("key"),
+		ProductID:         dodopayments.F("product_id"),
+		ActivationsLimit:  dodopayments.F(int64(0)),
+		ExpiresAt:         dodopayments.F(time.Now()),
+		ExternalLicenseID: dodopayments.F("external_license_id"),
+		SubscriptionID:    dodopayments.F("subscription_id"),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error

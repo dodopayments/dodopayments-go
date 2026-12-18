@@ -468,6 +468,89 @@ func (r AbandonedCheckoutRecoveredWebhookEventType) IsKnown() bool {
 	return false
 }
 
+type CheckoutSessionBlockedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// The payload of a `checkout_session.blocked` webhook.
+	Data CheckoutSessionBlockedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CheckoutSessionBlockedWebhookEventType `json:"type" api:"required"`
+	JSON checkoutSessionBlockedWebhookEventJSON `json:"-"`
+}
+
+// checkoutSessionBlockedWebhookEventJSON contains the JSON metadata for the struct
+// [CheckoutSessionBlockedWebhookEvent]
+type checkoutSessionBlockedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionBlockedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionBlockedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CheckoutSessionBlockedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CheckoutSessionBlockedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The payload of a `checkout_session.blocked` webhook.
+type CheckoutSessionBlockedWebhookEventData struct {
+	CheckoutSessionID string `json:"checkout_session_id" api:"required"`
+	// The reason that the checkout cannot start a live payment.
+	Message string `json:"message" api:"required"`
+	// The origin host that the session has when Dodo Payments sends the webhook. When
+	// the host of `return_url` is the reason, it is that host, and `message` tells
+	// this. Null when the checkout has no host, or has a host of Dodo Payments, a host
+	// of a site for links (for example `l.instagram.com`) or a private address. After
+	// the refusal, a page load from a different site can set the host, if the session
+	// had no host or a host of Dodo Payments.
+	Domain string                                     `json:"domain" api:"nullable"`
+	JSON   checkoutSessionBlockedWebhookEventDataJSON `json:"-"`
+}
+
+// checkoutSessionBlockedWebhookEventDataJSON contains the JSON metadata for the
+// struct [CheckoutSessionBlockedWebhookEventData]
+type checkoutSessionBlockedWebhookEventDataJSON struct {
+	CheckoutSessionID apijson.Field
+	Message           apijson.Field
+	Domain            apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
+}
+
+func (r *CheckoutSessionBlockedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionBlockedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type CheckoutSessionBlockedWebhookEventType string
+
+const (
+	CheckoutSessionBlockedWebhookEventTypeCheckoutSessionBlocked CheckoutSessionBlockedWebhookEventType = "checkout_session.blocked"
+)
+
+func (r CheckoutSessionBlockedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionBlockedWebhookEventTypeCheckoutSessionBlocked:
+		return true
+	}
+	return false
+}
+
 type CreditAddedWebhookEvent struct {
 	// The business identifier
 	BusinessID string `json:"business_id" api:"required"`
@@ -513,6 +596,202 @@ const (
 func (r CreditAddedWebhookEventType) IsKnown() bool {
 	switch r {
 	case CreditAddedWebhookEventTypeCreditAdded:
+		return true
+	}
+	return false
+}
+
+type CreditAutoTopUpFailedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// Webhook payload for credit.auto_top_up.succeeded and credit.auto_top_up.failed
+	// events
+	Data CreditAutoTopUpFailedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CreditAutoTopUpFailedWebhookEventType `json:"type" api:"required"`
+	JSON creditAutoTopUpFailedWebhookEventJSON `json:"-"`
+}
+
+// creditAutoTopUpFailedWebhookEventJSON contains the JSON metadata for the struct
+// [CreditAutoTopUpFailedWebhookEvent]
+type creditAutoTopUpFailedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CreditAutoTopUpFailedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r creditAutoTopUpFailedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CreditAutoTopUpFailedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CreditAutoTopUpFailedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// Webhook payload for credit.auto_top_up.succeeded and credit.auto_top_up.failed
+// events
+type CreditAutoTopUpFailedWebhookEventData struct {
+	// Brand id of the subscription
+	BrandID               string `json:"brand_id" api:"required"`
+	CreditEntitlementID   string `json:"credit_entitlement_id" api:"required"`
+	CreditEntitlementName string `json:"credit_entitlement_name" api:"required"`
+	CustomerID            string `json:"customer_id" api:"required"`
+	SubscriptionID        string `json:"subscription_id" api:"required"`
+	// The charged amount in minor units of `currency`.
+	Amount int64 `json:"amount" api:"nullable"`
+	// The credits of the refill. Null when no charge was written.
+	Credits  string   `json:"credits" api:"nullable"`
+	Currency Currency `json:"currency" api:"nullable"`
+	// The reason of the processor for a failed charge.
+	FailureReason string                                    `json:"failure_reason" api:"nullable"`
+	InvoiceID     string                                    `json:"invoice_id" api:"nullable"`
+	PaymentID     string                                    `json:"payment_id" api:"nullable"`
+	JSON          creditAutoTopUpFailedWebhookEventDataJSON `json:"-"`
+}
+
+// creditAutoTopUpFailedWebhookEventDataJSON contains the JSON metadata for the
+// struct [CreditAutoTopUpFailedWebhookEventData]
+type creditAutoTopUpFailedWebhookEventDataJSON struct {
+	BrandID               apijson.Field
+	CreditEntitlementID   apijson.Field
+	CreditEntitlementName apijson.Field
+	CustomerID            apijson.Field
+	SubscriptionID        apijson.Field
+	Amount                apijson.Field
+	Credits               apijson.Field
+	Currency              apijson.Field
+	FailureReason         apijson.Field
+	InvoiceID             apijson.Field
+	PaymentID             apijson.Field
+	raw                   string
+	ExtraFields           map[string]apijson.Field
+}
+
+func (r *CreditAutoTopUpFailedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r creditAutoTopUpFailedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type CreditAutoTopUpFailedWebhookEventType string
+
+const (
+	CreditAutoTopUpFailedWebhookEventTypeCreditAutoTopUpFailed CreditAutoTopUpFailedWebhookEventType = "credit.auto_top_up.failed"
+)
+
+func (r CreditAutoTopUpFailedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CreditAutoTopUpFailedWebhookEventTypeCreditAutoTopUpFailed:
+		return true
+	}
+	return false
+}
+
+type CreditAutoTopUpSucceededWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// Webhook payload for credit.auto_top_up.succeeded and credit.auto_top_up.failed
+	// events
+	Data CreditAutoTopUpSucceededWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CreditAutoTopUpSucceededWebhookEventType `json:"type" api:"required"`
+	JSON creditAutoTopUpSucceededWebhookEventJSON `json:"-"`
+}
+
+// creditAutoTopUpSucceededWebhookEventJSON contains the JSON metadata for the
+// struct [CreditAutoTopUpSucceededWebhookEvent]
+type creditAutoTopUpSucceededWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CreditAutoTopUpSucceededWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r creditAutoTopUpSucceededWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CreditAutoTopUpSucceededWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CreditAutoTopUpSucceededWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// Webhook payload for credit.auto_top_up.succeeded and credit.auto_top_up.failed
+// events
+type CreditAutoTopUpSucceededWebhookEventData struct {
+	// Brand id of the subscription
+	BrandID               string `json:"brand_id" api:"required"`
+	CreditEntitlementID   string `json:"credit_entitlement_id" api:"required"`
+	CreditEntitlementName string `json:"credit_entitlement_name" api:"required"`
+	CustomerID            string `json:"customer_id" api:"required"`
+	SubscriptionID        string `json:"subscription_id" api:"required"`
+	// The charged amount in minor units of `currency`.
+	Amount int64 `json:"amount" api:"nullable"`
+	// The credits of the refill. Null when no charge was written.
+	Credits  string   `json:"credits" api:"nullable"`
+	Currency Currency `json:"currency" api:"nullable"`
+	// The reason of the processor for a failed charge.
+	FailureReason string                                       `json:"failure_reason" api:"nullable"`
+	InvoiceID     string                                       `json:"invoice_id" api:"nullable"`
+	PaymentID     string                                       `json:"payment_id" api:"nullable"`
+	JSON          creditAutoTopUpSucceededWebhookEventDataJSON `json:"-"`
+}
+
+// creditAutoTopUpSucceededWebhookEventDataJSON contains the JSON metadata for the
+// struct [CreditAutoTopUpSucceededWebhookEventData]
+type creditAutoTopUpSucceededWebhookEventDataJSON struct {
+	BrandID               apijson.Field
+	CreditEntitlementID   apijson.Field
+	CreditEntitlementName apijson.Field
+	CustomerID            apijson.Field
+	SubscriptionID        apijson.Field
+	Amount                apijson.Field
+	Credits               apijson.Field
+	Currency              apijson.Field
+	FailureReason         apijson.Field
+	InvoiceID             apijson.Field
+	PaymentID             apijson.Field
+	raw                   string
+	ExtraFields           map[string]apijson.Field
+}
+
+func (r *CreditAutoTopUpSucceededWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r creditAutoTopUpSucceededWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type CreditAutoTopUpSucceededWebhookEventType string
+
+const (
+	CreditAutoTopUpSucceededWebhookEventTypeCreditAutoTopUpSucceeded CreditAutoTopUpSucceededWebhookEventType = "credit.auto_top_up.succeeded"
+)
+
+func (r CreditAutoTopUpSucceededWebhookEventType) IsKnown() bool {
+	switch r {
+	case CreditAutoTopUpSucceededWebhookEventTypeCreditAutoTopUpSucceeded:
 		return true
 	}
 	return false
@@ -4317,9 +4596,11 @@ type UnsafeUnwrapWebhookEvent struct {
 	BusinessID string `json:"business_id" api:"required"`
 	// This field can have the runtime type of
 	// [AbandonedCheckoutDetectedWebhookEventData],
-	// [AbandonedCheckoutRecoveredWebhookEventData], [CreditLedgerEntry],
-	// [CreditBalanceLowWebhookEventData], [Dispute],
-	// [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
+	// [AbandonedCheckoutRecoveredWebhookEventData],
+	// [CheckoutSessionBlockedWebhookEventData], [CreditLedgerEntry],
+	// [CreditAutoTopUpFailedWebhookEventData],
+	// [CreditAutoTopUpSucceededWebhookEventData], [CreditBalanceLowWebhookEventData],
+	// [Dispute], [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
 	// [EntitlementGrant], [Invoice], [LicenseKey], [Payment],
 	// [PayoutCreatedWebhookEventData], [PayoutFailedWebhookEventData],
 	// [PayoutInProgressWebhookEventData], [PayoutOnHoldWebhookEventData],
@@ -4369,31 +4650,33 @@ func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // to the specific types for more type safety.
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
-// [AbandonedCheckoutRecoveredWebhookEvent], [CreditAddedWebhookEvent],
-// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
-// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
-// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
-// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
-// [DisputeAcceptedWebhookEvent], [DisputeCancelledWebhookEvent],
-// [DisputeChallengedWebhookEvent], [DisputeExpiredWebhookEvent],
-// [DisputeLostWebhookEvent], [DisputeOpenedWebhookEvent],
-// [DisputeWonWebhookEvent], [DunningRecoveredWebhookEvent],
-// [DunningStartedWebhookEvent], [EntitlementGrantCreatedWebhookEvent],
-// [EntitlementGrantDeliveredWebhookEvent], [EntitlementGrantFailedWebhookEvent],
-// [EntitlementGrantRevokedWebhookEvent], [InvoiceFinalizedWebhookEvent],
-// [InvoiceMarkedUncollectableWebhookEvent], [InvoicePaidWebhookEvent],
-// [InvoicePastDueWebhookEvent], [InvoicePaymentFailedWebhookEvent],
-// [InvoiceReopenedWebhookEvent], [InvoiceSentWebhookEvent],
-// [InvoiceVoidedWebhookEvent], [LicenseKeyCreatedWebhookEvent],
-// [PaymentCancelledWebhookEvent], [PaymentFailedWebhookEvent],
-// [PaymentProcessingWebhookEvent], [PaymentSucceededWebhookEvent],
-// [PayoutCreatedWebhookEvent], [PayoutFailedWebhookEvent],
-// [PayoutInProgressWebhookEvent], [PayoutOnHoldWebhookEvent],
-// [PayoutSuccessWebhookEvent], [RefundFailedWebhookEvent],
-// [RefundSucceededWebhookEvent], [SubscriptionActiveWebhookEvent],
-// [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
-// [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
-// [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
+// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
+// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
+// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
+// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
+// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
+// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
+// [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
+// [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
+// [DunningRecoveredWebhookEvent], [DunningStartedWebhookEvent],
+// [EntitlementGrantCreatedWebhookEvent], [EntitlementGrantDeliveredWebhookEvent],
+// [EntitlementGrantFailedWebhookEvent], [EntitlementGrantRevokedWebhookEvent],
+// [InvoiceFinalizedWebhookEvent], [InvoiceMarkedUncollectableWebhookEvent],
+// [InvoicePaidWebhookEvent], [InvoicePastDueWebhookEvent],
+// [InvoicePaymentFailedWebhookEvent], [InvoiceReopenedWebhookEvent],
+// [InvoiceSentWebhookEvent], [InvoiceVoidedWebhookEvent],
+// [LicenseKeyCreatedWebhookEvent], [PaymentCancelledWebhookEvent],
+// [PaymentFailedWebhookEvent], [PaymentProcessingWebhookEvent],
+// [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
+// [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
+// [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
+// [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
+// [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
+// [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
+// [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
@@ -4404,31 +4687,33 @@ func (r UnsafeUnwrapWebhookEvent) AsUnion() UnsafeUnwrapWebhookEventUnion {
 }
 
 // Union satisfied by [AbandonedCheckoutDetectedWebhookEvent],
-// [AbandonedCheckoutRecoveredWebhookEvent], [CreditAddedWebhookEvent],
-// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
-// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
-// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
-// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
-// [DisputeAcceptedWebhookEvent], [DisputeCancelledWebhookEvent],
-// [DisputeChallengedWebhookEvent], [DisputeExpiredWebhookEvent],
-// [DisputeLostWebhookEvent], [DisputeOpenedWebhookEvent],
-// [DisputeWonWebhookEvent], [DunningRecoveredWebhookEvent],
-// [DunningStartedWebhookEvent], [EntitlementGrantCreatedWebhookEvent],
-// [EntitlementGrantDeliveredWebhookEvent], [EntitlementGrantFailedWebhookEvent],
-// [EntitlementGrantRevokedWebhookEvent], [InvoiceFinalizedWebhookEvent],
-// [InvoiceMarkedUncollectableWebhookEvent], [InvoicePaidWebhookEvent],
-// [InvoicePastDueWebhookEvent], [InvoicePaymentFailedWebhookEvent],
-// [InvoiceReopenedWebhookEvent], [InvoiceSentWebhookEvent],
-// [InvoiceVoidedWebhookEvent], [LicenseKeyCreatedWebhookEvent],
-// [PaymentCancelledWebhookEvent], [PaymentFailedWebhookEvent],
-// [PaymentProcessingWebhookEvent], [PaymentSucceededWebhookEvent],
-// [PayoutCreatedWebhookEvent], [PayoutFailedWebhookEvent],
-// [PayoutInProgressWebhookEvent], [PayoutOnHoldWebhookEvent],
-// [PayoutSuccessWebhookEvent], [RefundFailedWebhookEvent],
-// [RefundSucceededWebhookEvent], [SubscriptionActiveWebhookEvent],
-// [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
-// [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
-// [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
+// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
+// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
+// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
+// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
+// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
+// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
+// [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
+// [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
+// [DunningRecoveredWebhookEvent], [DunningStartedWebhookEvent],
+// [EntitlementGrantCreatedWebhookEvent], [EntitlementGrantDeliveredWebhookEvent],
+// [EntitlementGrantFailedWebhookEvent], [EntitlementGrantRevokedWebhookEvent],
+// [InvoiceFinalizedWebhookEvent], [InvoiceMarkedUncollectableWebhookEvent],
+// [InvoicePaidWebhookEvent], [InvoicePastDueWebhookEvent],
+// [InvoicePaymentFailedWebhookEvent], [InvoiceReopenedWebhookEvent],
+// [InvoiceSentWebhookEvent], [InvoiceVoidedWebhookEvent],
+// [LicenseKeyCreatedWebhookEvent], [PaymentCancelledWebhookEvent],
+// [PaymentFailedWebhookEvent], [PaymentProcessingWebhookEvent],
+// [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
+// [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
+// [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
+// [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
+// [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
+// [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
+// [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
@@ -4454,8 +4739,23 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionBlockedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.blocked",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CreditAddedWebhookEvent{}),
 			DiscriminatorValue: "credit.added",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CreditAutoTopUpFailedWebhookEvent{}),
+			DiscriminatorValue: "credit.auto_top_up.failed",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CreditAutoTopUpSucceededWebhookEvent{}),
+			DiscriminatorValue: "credit.auto_top_up.succeeded",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -4736,7 +5036,10 @@ type UnsafeUnwrapWebhookEventType string
 const (
 	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected         UnsafeUnwrapWebhookEventType = "abandoned_checkout.detected"
 	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnsafeUnwrapWebhookEventType = "abandoned_checkout.recovered"
+	UnsafeUnwrapWebhookEventTypeCheckoutSessionBlocked            UnsafeUnwrapWebhookEventType = "checkout_session.blocked"
 	UnsafeUnwrapWebhookEventTypeCreditAdded                       UnsafeUnwrapWebhookEventType = "credit.added"
+	UnsafeUnwrapWebhookEventTypeCreditAutoTopUpFailed             UnsafeUnwrapWebhookEventType = "credit.auto_top_up.failed"
+	UnsafeUnwrapWebhookEventTypeCreditAutoTopUpSucceeded          UnsafeUnwrapWebhookEventType = "credit.auto_top_up.succeeded"
 	UnsafeUnwrapWebhookEventTypeCreditBalanceLow                  UnsafeUnwrapWebhookEventType = "credit.balance_low"
 	UnsafeUnwrapWebhookEventTypeCreditDeducted                    UnsafeUnwrapWebhookEventType = "credit.deducted"
 	UnsafeUnwrapWebhookEventTypeCreditExpired                     UnsafeUnwrapWebhookEventType = "credit.expired"
@@ -4795,7 +5098,7 @@ const (
 
 func (r UnsafeUnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCheckoutSessionBlocked, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpFailed, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false
@@ -4806,9 +5109,11 @@ type UnwrapWebhookEvent struct {
 	BusinessID string `json:"business_id" api:"required"`
 	// This field can have the runtime type of
 	// [AbandonedCheckoutDetectedWebhookEventData],
-	// [AbandonedCheckoutRecoveredWebhookEventData], [CreditLedgerEntry],
-	// [CreditBalanceLowWebhookEventData], [Dispute],
-	// [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
+	// [AbandonedCheckoutRecoveredWebhookEventData],
+	// [CheckoutSessionBlockedWebhookEventData], [CreditLedgerEntry],
+	// [CreditAutoTopUpFailedWebhookEventData],
+	// [CreditAutoTopUpSucceededWebhookEventData], [CreditBalanceLowWebhookEventData],
+	// [Dispute], [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
 	// [EntitlementGrant], [Invoice], [LicenseKey], [Payment],
 	// [PayoutCreatedWebhookEventData], [PayoutFailedWebhookEventData],
 	// [PayoutInProgressWebhookEventData], [PayoutOnHoldWebhookEventData],
@@ -4858,31 +5163,33 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // specific types for more type safety.
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
-// [AbandonedCheckoutRecoveredWebhookEvent], [CreditAddedWebhookEvent],
-// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
-// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
-// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
-// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
-// [DisputeAcceptedWebhookEvent], [DisputeCancelledWebhookEvent],
-// [DisputeChallengedWebhookEvent], [DisputeExpiredWebhookEvent],
-// [DisputeLostWebhookEvent], [DisputeOpenedWebhookEvent],
-// [DisputeWonWebhookEvent], [DunningRecoveredWebhookEvent],
-// [DunningStartedWebhookEvent], [EntitlementGrantCreatedWebhookEvent],
-// [EntitlementGrantDeliveredWebhookEvent], [EntitlementGrantFailedWebhookEvent],
-// [EntitlementGrantRevokedWebhookEvent], [InvoiceFinalizedWebhookEvent],
-// [InvoiceMarkedUncollectableWebhookEvent], [InvoicePaidWebhookEvent],
-// [InvoicePastDueWebhookEvent], [InvoicePaymentFailedWebhookEvent],
-// [InvoiceReopenedWebhookEvent], [InvoiceSentWebhookEvent],
-// [InvoiceVoidedWebhookEvent], [LicenseKeyCreatedWebhookEvent],
-// [PaymentCancelledWebhookEvent], [PaymentFailedWebhookEvent],
-// [PaymentProcessingWebhookEvent], [PaymentSucceededWebhookEvent],
-// [PayoutCreatedWebhookEvent], [PayoutFailedWebhookEvent],
-// [PayoutInProgressWebhookEvent], [PayoutOnHoldWebhookEvent],
-// [PayoutSuccessWebhookEvent], [RefundFailedWebhookEvent],
-// [RefundSucceededWebhookEvent], [SubscriptionActiveWebhookEvent],
-// [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
-// [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
-// [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
+// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
+// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
+// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
+// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
+// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
+// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
+// [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
+// [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
+// [DunningRecoveredWebhookEvent], [DunningStartedWebhookEvent],
+// [EntitlementGrantCreatedWebhookEvent], [EntitlementGrantDeliveredWebhookEvent],
+// [EntitlementGrantFailedWebhookEvent], [EntitlementGrantRevokedWebhookEvent],
+// [InvoiceFinalizedWebhookEvent], [InvoiceMarkedUncollectableWebhookEvent],
+// [InvoicePaidWebhookEvent], [InvoicePastDueWebhookEvent],
+// [InvoicePaymentFailedWebhookEvent], [InvoiceReopenedWebhookEvent],
+// [InvoiceSentWebhookEvent], [InvoiceVoidedWebhookEvent],
+// [LicenseKeyCreatedWebhookEvent], [PaymentCancelledWebhookEvent],
+// [PaymentFailedWebhookEvent], [PaymentProcessingWebhookEvent],
+// [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
+// [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
+// [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
+// [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
+// [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
+// [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
+// [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
@@ -4893,31 +5200,33 @@ func (r UnwrapWebhookEvent) AsUnion() UnwrapWebhookEventUnion {
 }
 
 // Union satisfied by [AbandonedCheckoutDetectedWebhookEvent],
-// [AbandonedCheckoutRecoveredWebhookEvent], [CreditAddedWebhookEvent],
-// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
-// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
-// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
-// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
-// [DisputeAcceptedWebhookEvent], [DisputeCancelledWebhookEvent],
-// [DisputeChallengedWebhookEvent], [DisputeExpiredWebhookEvent],
-// [DisputeLostWebhookEvent], [DisputeOpenedWebhookEvent],
-// [DisputeWonWebhookEvent], [DunningRecoveredWebhookEvent],
-// [DunningStartedWebhookEvent], [EntitlementGrantCreatedWebhookEvent],
-// [EntitlementGrantDeliveredWebhookEvent], [EntitlementGrantFailedWebhookEvent],
-// [EntitlementGrantRevokedWebhookEvent], [InvoiceFinalizedWebhookEvent],
-// [InvoiceMarkedUncollectableWebhookEvent], [InvoicePaidWebhookEvent],
-// [InvoicePastDueWebhookEvent], [InvoicePaymentFailedWebhookEvent],
-// [InvoiceReopenedWebhookEvent], [InvoiceSentWebhookEvent],
-// [InvoiceVoidedWebhookEvent], [LicenseKeyCreatedWebhookEvent],
-// [PaymentCancelledWebhookEvent], [PaymentFailedWebhookEvent],
-// [PaymentProcessingWebhookEvent], [PaymentSucceededWebhookEvent],
-// [PayoutCreatedWebhookEvent], [PayoutFailedWebhookEvent],
-// [PayoutInProgressWebhookEvent], [PayoutOnHoldWebhookEvent],
-// [PayoutSuccessWebhookEvent], [RefundFailedWebhookEvent],
-// [RefundSucceededWebhookEvent], [SubscriptionActiveWebhookEvent],
-// [SubscriptionCancelledWebhookEvent], [SubscriptionExpiredWebhookEvent],
-// [SubscriptionFailedWebhookEvent], [SubscriptionOnHoldWebhookEvent],
-// [SubscriptionPastDueWebhookEvent], [SubscriptionPausedWebhookEvent],
+// [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
+// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
+// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
+// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
+// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
+// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
+// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
+// [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
+// [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
+// [DunningRecoveredWebhookEvent], [DunningStartedWebhookEvent],
+// [EntitlementGrantCreatedWebhookEvent], [EntitlementGrantDeliveredWebhookEvent],
+// [EntitlementGrantFailedWebhookEvent], [EntitlementGrantRevokedWebhookEvent],
+// [InvoiceFinalizedWebhookEvent], [InvoiceMarkedUncollectableWebhookEvent],
+// [InvoicePaidWebhookEvent], [InvoicePastDueWebhookEvent],
+// [InvoicePaymentFailedWebhookEvent], [InvoiceReopenedWebhookEvent],
+// [InvoiceSentWebhookEvent], [InvoiceVoidedWebhookEvent],
+// [LicenseKeyCreatedWebhookEvent], [PaymentCancelledWebhookEvent],
+// [PaymentFailedWebhookEvent], [PaymentProcessingWebhookEvent],
+// [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
+// [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
+// [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
+// [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
+// [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
+// [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
+// [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
 // [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
 // [SubscriptionUnpausedWebhookEvent],
@@ -4943,8 +5252,23 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionBlockedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.blocked",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CreditAddedWebhookEvent{}),
 			DiscriminatorValue: "credit.added",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CreditAutoTopUpFailedWebhookEvent{}),
+			DiscriminatorValue: "credit.auto_top_up.failed",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CreditAutoTopUpSucceededWebhookEvent{}),
+			DiscriminatorValue: "credit.auto_top_up.succeeded",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -5225,7 +5549,10 @@ type UnwrapWebhookEventType string
 const (
 	UnwrapWebhookEventTypeAbandonedCheckoutDetected         UnwrapWebhookEventType = "abandoned_checkout.detected"
 	UnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnwrapWebhookEventType = "abandoned_checkout.recovered"
+	UnwrapWebhookEventTypeCheckoutSessionBlocked            UnwrapWebhookEventType = "checkout_session.blocked"
 	UnwrapWebhookEventTypeCreditAdded                       UnwrapWebhookEventType = "credit.added"
+	UnwrapWebhookEventTypeCreditAutoTopUpFailed             UnwrapWebhookEventType = "credit.auto_top_up.failed"
+	UnwrapWebhookEventTypeCreditAutoTopUpSucceeded          UnwrapWebhookEventType = "credit.auto_top_up.succeeded"
 	UnwrapWebhookEventTypeCreditBalanceLow                  UnwrapWebhookEventType = "credit.balance_low"
 	UnwrapWebhookEventTypeCreditDeducted                    UnwrapWebhookEventType = "credit.deducted"
 	UnwrapWebhookEventTypeCreditExpired                     UnwrapWebhookEventType = "credit.expired"
@@ -5284,7 +5611,7 @@ const (
 
 func (r UnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCheckoutSessionBlocked, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditAutoTopUpFailed, UnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false

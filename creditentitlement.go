@@ -332,6 +332,54 @@ func (r *CreditEntitlementService) Undelete(ctx context.Context, id string, opts
 	return err
 }
 
+// The auto top-up settings of one credit entitlement in a request.
+type AutoTopUpRequestParam struct {
+	// Whether a debit below the threshold starts a refill.
+	Enabled param.Field[bool] `json:"enabled" api:"required"`
+	// The credits of one refill. Null uses the credits of one billing period.
+	Credits param.Field[string] `json:"credits"`
+	// The maximum number of refills in one billing period of the subscription.
+	MaxRefillsPerPeriod param.Field[int64] `json:"max_refills_per_period"`
+	// A refill starts when a debit takes the balance below this value.
+	Threshold param.Field[string] `json:"threshold"`
+}
+
+func (r AutoTopUpRequestParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// The auto top-up settings of one credit entitlement in a response.
+type AutoTopUpResponse struct {
+	// Whether a debit below the threshold starts a refill.
+	Enabled bool `json:"enabled" api:"required"`
+	// The credits of one refill. Null uses the credits of one billing period.
+	Credits string `json:"credits" api:"nullable"`
+	// The maximum number of refills in one billing period of the subscription.
+	MaxRefillsPerPeriod int64 `json:"max_refills_per_period" api:"nullable"`
+	// A refill starts when a debit takes the balance below this value.
+	Threshold string                `json:"threshold" api:"nullable"`
+	JSON      autoTopUpResponseJSON `json:"-"`
+}
+
+// autoTopUpResponseJSON contains the JSON metadata for the struct
+// [AutoTopUpResponse]
+type autoTopUpResponseJSON struct {
+	Enabled             apijson.Field
+	Credits             apijson.Field
+	MaxRefillsPerPeriod apijson.Field
+	Threshold           apijson.Field
+	raw                 string
+	ExtraFields         map[string]apijson.Field
+}
+
+func (r *AutoTopUpResponse) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r autoTopUpResponseJSON) RawJSON() string {
+	return r.raw
+}
+
 // Controls how overage is handled at the end of a billing cycle.
 //
 // | Preset                     | Charge at billing | Credits reduce overage | Preserve overage at reset |
