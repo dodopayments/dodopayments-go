@@ -118,6 +118,8 @@ func TestPaymentListWithOptionalParams(t *testing.T) {
 		PageNumber:     dodopayments.F(int64(0)),
 		PageSize:       dodopayments.F(int64(0)),
 		ProductID:      dodopayments.F("product_id"),
+		SortBy:         dodopayments.F(dodopayments.PaymentListParamsSortByCreatedAt),
+		SortOrder:      dodopayments.F(dodopayments.PaymentListParamsSortOrderAsc),
 		Status:         dodopayments.F(dodopayments.PaymentListParamsStatusSucceeded),
 		SubscriptionID: dodopayments.F("subscription_id"),
 	})

@@ -1389,6 +1389,17 @@ type PaymentListParams struct {
 	PageSize param.Field[int64] `query:"page_size"`
 	// Filter by product id
 	ProductID param.Field[string] `query:"product_id"`
+	// The field that sets the order of the list. The default is `created_at`. With no
+	// `currency` filter, `amount` compares the stored USD equivalent of each payment,
+	// at the exchange rate on the payment date. Thus two payments in one currency can
+	// be in a different order than their `total_amount`, because the rates on their
+	// dates are different. For some adaptive pricing payments, the stored value does
+	// not include the adaptive pricing fee. With a `currency` filter, `amount`
+	// compares `total_amount`. Payments with the same value are in `created_at` order,
+	// then in `payment_id` order. These orders also follow `sort_order`.
+	SortBy param.Field[PaymentListParamsSortBy] `query:"sort_by"`
+	// The direction of the sort. The default is `desc`.
+	SortOrder param.Field[PaymentListParamsSortOrder] `query:"sort_order"`
 	// Filter by status
 	Status param.Field[PaymentListParamsStatus] `query:"status"`
 	// Filter by subscription id
@@ -1557,6 +1568,45 @@ const (
 func (r PaymentListParamsCurrency) IsKnown() bool {
 	switch r {
 	case PaymentListParamsCurrencyAed, PaymentListParamsCurrencyAll, PaymentListParamsCurrencyAmd, PaymentListParamsCurrencyAng, PaymentListParamsCurrencyAoa, PaymentListParamsCurrencyArs, PaymentListParamsCurrencyAud, PaymentListParamsCurrencyAwg, PaymentListParamsCurrencyAzn, PaymentListParamsCurrencyBam, PaymentListParamsCurrencyBbd, PaymentListParamsCurrencyBdt, PaymentListParamsCurrencyBgn, PaymentListParamsCurrencyBhd, PaymentListParamsCurrencyBif, PaymentListParamsCurrencyBmd, PaymentListParamsCurrencyBnd, PaymentListParamsCurrencyBob, PaymentListParamsCurrencyBrl, PaymentListParamsCurrencyBsd, PaymentListParamsCurrencyBwp, PaymentListParamsCurrencyByn, PaymentListParamsCurrencyBzd, PaymentListParamsCurrencyCad, PaymentListParamsCurrencyChf, PaymentListParamsCurrencyClp, PaymentListParamsCurrencyCny, PaymentListParamsCurrencyCop, PaymentListParamsCurrencyCrc, PaymentListParamsCurrencyCup, PaymentListParamsCurrencyCve, PaymentListParamsCurrencyCzk, PaymentListParamsCurrencyDjf, PaymentListParamsCurrencyDkk, PaymentListParamsCurrencyDop, PaymentListParamsCurrencyDzd, PaymentListParamsCurrencyEgp, PaymentListParamsCurrencyEtb, PaymentListParamsCurrencyEur, PaymentListParamsCurrencyFjd, PaymentListParamsCurrencyFkp, PaymentListParamsCurrencyGbp, PaymentListParamsCurrencyGel, PaymentListParamsCurrencyGhs, PaymentListParamsCurrencyGip, PaymentListParamsCurrencyGmd, PaymentListParamsCurrencyGnf, PaymentListParamsCurrencyGtq, PaymentListParamsCurrencyGyd, PaymentListParamsCurrencyHkd, PaymentListParamsCurrencyHnl, PaymentListParamsCurrencyHrk, PaymentListParamsCurrencyHtg, PaymentListParamsCurrencyHuf, PaymentListParamsCurrencyIdr, PaymentListParamsCurrencyIls, PaymentListParamsCurrencyInr, PaymentListParamsCurrencyIqd, PaymentListParamsCurrencyJmd, PaymentListParamsCurrencyJod, PaymentListParamsCurrencyJpy, PaymentListParamsCurrencyKes, PaymentListParamsCurrencyKgs, PaymentListParamsCurrencyKhr, PaymentListParamsCurrencyKmf, PaymentListParamsCurrencyKrw, PaymentListParamsCurrencyKwd, PaymentListParamsCurrencyKyd, PaymentListParamsCurrencyKzt, PaymentListParamsCurrencyLak, PaymentListParamsCurrencyLbp, PaymentListParamsCurrencyLkr, PaymentListParamsCurrencyLrd, PaymentListParamsCurrencyLsl, PaymentListParamsCurrencyLyd, PaymentListParamsCurrencyMad, PaymentListParamsCurrencyMdl, PaymentListParamsCurrencyMga, PaymentListParamsCurrencyMkd, PaymentListParamsCurrencyMmk, PaymentListParamsCurrencyMnt, PaymentListParamsCurrencyMop, PaymentListParamsCurrencyMru, PaymentListParamsCurrencyMur, PaymentListParamsCurrencyMvr, PaymentListParamsCurrencyMwk, PaymentListParamsCurrencyMxn, PaymentListParamsCurrencyMyr, PaymentListParamsCurrencyMzn, PaymentListParamsCurrencyNad, PaymentListParamsCurrencyNgn, PaymentListParamsCurrencyNio, PaymentListParamsCurrencyNok, PaymentListParamsCurrencyNpr, PaymentListParamsCurrencyNzd, PaymentListParamsCurrencyOmr, PaymentListParamsCurrencyPab, PaymentListParamsCurrencyPen, PaymentListParamsCurrencyPgk, PaymentListParamsCurrencyPhp, PaymentListParamsCurrencyPkr, PaymentListParamsCurrencyPln, PaymentListParamsCurrencyPyg, PaymentListParamsCurrencyQar, PaymentListParamsCurrencyRon, PaymentListParamsCurrencyRsd, PaymentListParamsCurrencyRub, PaymentListParamsCurrencyRwf, PaymentListParamsCurrencySar, PaymentListParamsCurrencySbd, PaymentListParamsCurrencyScr, PaymentListParamsCurrencySek, PaymentListParamsCurrencySgd, PaymentListParamsCurrencyShp, PaymentListParamsCurrencySle, PaymentListParamsCurrencySll, PaymentListParamsCurrencySos, PaymentListParamsCurrencySrd, PaymentListParamsCurrencySsp, PaymentListParamsCurrencyStn, PaymentListParamsCurrencySvc, PaymentListParamsCurrencySzl, PaymentListParamsCurrencyThb, PaymentListParamsCurrencyTnd, PaymentListParamsCurrencyTop, PaymentListParamsCurrencyTry, PaymentListParamsCurrencyTtd, PaymentListParamsCurrencyTwd, PaymentListParamsCurrencyTzs, PaymentListParamsCurrencyUah, PaymentListParamsCurrencyUgx, PaymentListParamsCurrencyUsd, PaymentListParamsCurrencyUyu, PaymentListParamsCurrencyUzs, PaymentListParamsCurrencyVes, PaymentListParamsCurrencyVnd, PaymentListParamsCurrencyVuv, PaymentListParamsCurrencyWst, PaymentListParamsCurrencyXaf, PaymentListParamsCurrencyXcd, PaymentListParamsCurrencyXof, PaymentListParamsCurrencyXpf, PaymentListParamsCurrencyYer, PaymentListParamsCurrencyZar, PaymentListParamsCurrencyZmw:
+		return true
+	}
+	return false
+}
+
+// The field that sets the order of the list. The default is `created_at`. With no
+// `currency` filter, `amount` compares the stored USD equivalent of each payment,
+// at the exchange rate on the payment date. Thus two payments in one currency can
+// be in a different order than their `total_amount`, because the rates on their
+// dates are different. For some adaptive pricing payments, the stored value does
+// not include the adaptive pricing fee. With a `currency` filter, `amount`
+// compares `total_amount`. Payments with the same value are in `created_at` order,
+// then in `payment_id` order. These orders also follow `sort_order`.
+type PaymentListParamsSortBy string
+
+const (
+	PaymentListParamsSortByCreatedAt PaymentListParamsSortBy = "created_at"
+	PaymentListParamsSortByAmount    PaymentListParamsSortBy = "amount"
+)
+
+func (r PaymentListParamsSortBy) IsKnown() bool {
+	switch r {
+	case PaymentListParamsSortByCreatedAt, PaymentListParamsSortByAmount:
+		return true
+	}
+	return false
+}
+
+// The direction of the sort. The default is `desc`.
+type PaymentListParamsSortOrder string
+
+const (
+	PaymentListParamsSortOrderAsc  PaymentListParamsSortOrder = "asc"
+	PaymentListParamsSortOrderDesc PaymentListParamsSortOrder = "desc"
+)
+
+func (r PaymentListParamsSortOrder) IsKnown() bool {
+	switch r {
+	case PaymentListParamsSortOrderAsc, PaymentListParamsSortOrderDesc:
 		return true
 	}
 	return false

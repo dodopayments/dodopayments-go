@@ -118,6 +118,9 @@ type LicenseKey struct {
 	ActivationsLimit int64 `json:"activations_limit" api:"nullable"`
 	// The timestamp indicating when the license key expires, in UTC.
 	ExpiresAt time.Time `json:"expires_at" api:"nullable" format:"date-time"`
+	// The ID of the license key on the platform that you used before Dodo, if you gave
+	// one.
+	ExternalLicenseID string `json:"external_license_id" api:"nullable"`
 	// The unique identifier of the payment associated with the license key, if any.
 	PaymentID string `json:"payment_id" api:"nullable"`
 	// The unique identifier of the subscription associated with the license key, if
@@ -128,22 +131,23 @@ type LicenseKey struct {
 
 // licenseKeyJSON contains the JSON metadata for the struct [LicenseKey]
 type licenseKeyJSON struct {
-	ID               apijson.Field
-	BrandID          apijson.Field
-	BusinessID       apijson.Field
-	CreatedAt        apijson.Field
-	CustomerID       apijson.Field
-	InstancesCount   apijson.Field
-	Key              apijson.Field
-	ProductID        apijson.Field
-	Source           apijson.Field
-	Status           apijson.Field
-	ActivationsLimit apijson.Field
-	ExpiresAt        apijson.Field
-	PaymentID        apijson.Field
-	SubscriptionID   apijson.Field
-	raw              string
-	ExtraFields      map[string]apijson.Field
+	ID                apijson.Field
+	BrandID           apijson.Field
+	BusinessID        apijson.Field
+	CreatedAt         apijson.Field
+	CustomerID        apijson.Field
+	InstancesCount    apijson.Field
+	Key               apijson.Field
+	ProductID         apijson.Field
+	Source            apijson.Field
+	Status            apijson.Field
+	ActivationsLimit  apijson.Field
+	ExpiresAt         apijson.Field
+	ExternalLicenseID apijson.Field
+	PaymentID         apijson.Field
+	SubscriptionID    apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
 }
 
 func (r *LicenseKey) UnmarshalJSON(data []byte) (err error) {
@@ -199,6 +203,13 @@ type LicenseKeyNewParams struct {
 	ActivationsLimit param.Field[int64] `json:"activations_limit"`
 	// Expiration timestamp. Null means the key never expires.
 	ExpiresAt param.Field[time.Time] `json:"expires_at" format:"date-time"`
+	// The ID of the license key on the platform that you used before Dodo. It must be
+	// unique in your business. The product must have a license key entitlement.
+	ExternalLicenseID param.Field[string] `json:"external_license_id"`
+	// Links the key to a subscription of the same customer. The key then gets the
+	// status of the subscription, and Dodo makes no second key for it. You cannot send
+	// `expires_at` together with this field.
+	SubscriptionID param.Field[string] `json:"subscription_id"`
 }
 
 func (r LicenseKeyNewParams) MarshalJSON() (data []byte, err error) {

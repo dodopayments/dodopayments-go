@@ -38,6 +38,37 @@ func NewEntitlementGrantService(opts ...option.RequestOption) (r *EntitlementGra
 	return
 }
 
+// POST /entitlements/{id}/grants (public API). Gives a digital files or feature
+// flag entitlement to a customer with no payment, for example to a customer that
+// you imported.
+func (r *EntitlementGrantService) New(ctx context.Context, id string, body EntitlementGrantNewParams, opts ...option.RequestOption) (res *EntitlementGrant, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if id == "" {
+		err = errors.New("missing required id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants", id)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
+// PATCH /entitlements/{id}/grants/{grant_id} (public API). Only a license key
+// grant that has a key accepts it.
+func (r *EntitlementGrantService) Update(ctx context.Context, id string, grantID string, body EntitlementGrantUpdateParams, opts ...option.RequestOption) (res *EntitlementGrant, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if id == "" {
+		err = errors.New("missing required id parameter")
+		return nil, err
+	}
+	if grantID == "" {
+		err = errors.New("missing required grant_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants/%s", id, grantID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
+	return res, err
+}
+
 // GET /entitlements/{id}/grants (public API)
 func (r *EntitlementGrantService) List(ctx context.Context, id string, query EntitlementGrantListParams, opts ...option.RequestOption) (res *pagination.DefaultPageNumberPagination[EntitlementGrant], err error) {
 	var raw *http.Response
@@ -78,6 +109,29 @@ func (r *EntitlementGrantService) FulfillLicenseKey(ctx context.Context, grantID
 	path := fmt.Sprintf("grants/%s/license-key", grantID)
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
+}
+
+// GET /entitlements/grants (public API)
+func (r *EntitlementGrantService) ListAll(ctx context.Context, query EntitlementGrantListAllParams, opts ...option.RequestOption) (res *pagination.DefaultPageNumberPagination[EntitlementGrant], err error) {
+	var raw *http.Response
+	opts = slices.Concat(r.Options, opts)
+	opts = append([]option.RequestOption{option.WithResponseInto(&raw)}, opts...)
+	path := "entitlements/grants"
+	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
+	if err != nil {
+		return nil, err
+	}
+	err = cfg.Execute()
+	if err != nil {
+		return nil, err
+	}
+	res.SetPageConfig(cfg, raw)
+	return res, nil
+}
+
+// GET /entitlements/grants (public API)
+func (r *EntitlementGrantService) ListAllAutoPaging(ctx context.Context, query EntitlementGrantListAllParams, opts ...option.RequestOption) *pagination.DefaultPageNumberPaginationAutoPager[EntitlementGrant] {
+	return pagination.NewDefaultPageNumberPaginationAutoPager(r.ListAll(ctx, query, opts...))
 }
 
 // Revoke a single grant. Idempotent: re-revoking an already-revoked grant returns
@@ -223,20 +277,24 @@ type LicenseKeyGrant struct {
 	// Maximum activations allowed by the entitlement, when set.
 	ActivationsLimit int64 `json:"activations_limit" api:"nullable"`
 	// When the license key expires, when applicable.
-	ExpiresAt time.Time           `json:"expires_at" api:"nullable" format:"date-time"`
-	JSON      licenseKeyGrantJSON `json:"-"`
+	ExpiresAt time.Time `json:"expires_at" api:"nullable" format:"date-time"`
+	// The ID of the license key on the platform that the business used before Dodo, if
+	// it gave one. The customer portal always sends null.
+	ExternalLicenseID string              `json:"external_license_id" api:"nullable"`
+	JSON              licenseKeyGrantJSON `json:"-"`
 }
 
 // licenseKeyGrantJSON contains the JSON metadata for the struct [LicenseKeyGrant]
 type licenseKeyGrantJSON struct {
-	ID               apijson.Field
-	ActivationsUsed  apijson.Field
-	Key              apijson.Field
-	Status           apijson.Field
-	ActivationsLimit apijson.Field
-	ExpiresAt        apijson.Field
-	raw              string
-	ExtraFields      map[string]apijson.Field
+	ID                apijson.Field
+	ActivationsUsed   apijson.Field
+	Key               apijson.Field
+	Status            apijson.Field
+	ActivationsLimit  apijson.Field
+	ExpiresAt         apijson.Field
+	ExternalLicenseID apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
 }
 
 func (r *LicenseKeyGrant) UnmarshalJSON(data []byte) (err error) {
@@ -247,9 +305,49 @@ func (r licenseKeyGrantJSON) RawJSON() string {
 	return r.raw
 }
 
+type EntitlementGrantNewParams struct {
+	// The customer that gets the entitlement.
+	CustomerID param.Field[string] `json:"customer_id" api:"required"`
+	// A subscription of the customer whose current product has the entitlement. The
+	// grant then follows the subscription: Dodo revokes it on hold and restores it on
+	// resume. Omit it for a grant that stays until you revoke it.
+	SubscriptionID param.Field[string] `json:"subscription_id"`
+}
+
+func (r EntitlementGrantNewParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+type EntitlementGrantUpdateParams struct {
+	// The fields of the license key of the grant.
+	LicenseKey param.Field[EntitlementGrantUpdateParamsLicenseKey] `json:"license_key"`
+	// Links the grant and its license key to a subscription of the same customer. The
+	// subscription then turns the key off and on, and Dodo makes no second key for it.
+	// You cannot send `null`.
+	SubscriptionID param.Field[string] `json:"subscription_id"`
+}
+
+func (r EntitlementGrantUpdateParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
+// The fields of the license key of the grant.
+type EntitlementGrantUpdateParamsLicenseKey struct {
+	// The ID of the license key on the platform that you used before Dodo. It must be
+	// unique in your business. Use `null` to remove the ID, or omit this field to
+	// leave it unchanged.
+	ExternalLicenseID param.Field[string] `json:"external_license_id"`
+}
+
+func (r EntitlementGrantUpdateParamsLicenseKey) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
 type EntitlementGrantListParams struct {
 	// Filter by customer ID
 	CustomerID param.Field[string] `query:"customer_id"`
+	// Filter by the ID of the license key on the platform that you used before Dodo
+	ExternalLicenseID param.Field[string] `query:"external_license_id"`
 	// Page number (default 0)
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size (default 10, max 100)
@@ -298,4 +396,23 @@ type EntitlementGrantFulfillLicenseKeyParams struct {
 
 func (r EntitlementGrantFulfillLicenseKeyParams) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
+}
+
+type EntitlementGrantListAllParams struct {
+	// Filter by the ID of the license key on the platform that you used before Dodo.
+	// The ID is unique in your business, thus the list has zero or one grant.
+	ExternalLicenseID param.Field[string] `query:"external_license_id"`
+	// Page number (default 0)
+	PageNumber param.Field[int64] `query:"page_number"`
+	// Page size (default 10, max 100)
+	PageSize param.Field[int64] `query:"page_size"`
+}
+
+// URLQuery serializes [EntitlementGrantListAllParams]'s query parameters as
+// `url.Values`.
+func (r EntitlementGrantListAllParams) URLQuery() (v url.Values) {
+	return apiquery.MarshalWithSettings(r, apiquery.QuerySettings{
+		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
+		NestedFormat: apiquery.NestedQueryFormatBrackets,
+	})
 }

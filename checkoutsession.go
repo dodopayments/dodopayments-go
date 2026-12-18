@@ -62,6 +62,43 @@ func (r *CheckoutSessionService) Preview(ctx context.Context, params CheckoutSes
 	return res, err
 }
 
+// One code that changed a line, for the quote.
+type AppliedDiscount struct {
+	// The amount of the code: basis points for `percentage`, subunits for `flat`.
+	Amount int64 `json:"amount" api:"required"`
+	// The deduction of this code on this line, in the response currency. The quote
+	// rounds each deduction alone. After a currency conversion or an adaptive fee, the
+	// sum can differ from the line discount by the rounding of the unit prices.
+	AmountSaved int64  `json:"amount_saved" api:"required"`
+	Code        string `json:"code" api:"required"`
+	DiscountID  string `json:"discount_id" api:"required"`
+	// `percentage` or `flat`.
+	Type DiscountType `json:"type" api:"required"`
+	// The number of cycles of the code. `None` applies to each renewal.
+	Cycles int64               `json:"cycles" api:"nullable"`
+	JSON   appliedDiscountJSON `json:"-"`
+}
+
+// appliedDiscountJSON contains the JSON metadata for the struct [AppliedDiscount]
+type appliedDiscountJSON struct {
+	Amount      apijson.Field
+	AmountSaved apijson.Field
+	Code        apijson.Field
+	DiscountID  apijson.Field
+	Type        apijson.Field
+	Cycles      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *AppliedDiscount) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r appliedDiscountJSON) RawJSON() string {
+	return r.raw
+}
+
 // One add-on of a checkout session line.
 type CheckoutAddonParam struct {
 	AddonID param.Field[string] `json:"addon_id" api:"required"`
@@ -506,6 +543,47 @@ func (r CustomFieldFieldType) IsKnown() bool {
 	return false
 }
 
+// The lines that one code of the cart covers.
+type DiscountCoverage struct {
+	Code string `json:"code" api:"required"`
+	// Whether a code covers all the lines of its scope.
+	Covers DiscountCoverageCovers `json:"covers" api:"required"`
+	JSON   discountCoverageJSON   `json:"-"`
+}
+
+// discountCoverageJSON contains the JSON metadata for the struct
+// [DiscountCoverage]
+type discountCoverageJSON struct {
+	Code        apijson.Field
+	Covers      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountCoverage) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountCoverageJSON) RawJSON() string {
+	return r.raw
+}
+
+// Whether a code covers all the lines of its scope.
+type DiscountCoverageCovers string
+
+const (
+	DiscountCoverageCoversAll  DiscountCoverageCovers = "all"
+	DiscountCoverageCoversSome DiscountCoverageCovers = "some"
+)
+
+func (r DiscountCoverageCovers) IsKnown() bool {
+	switch r {
+	case DiscountCoverageCoversAll, DiscountCoverageCoversSome:
+		return true
+	}
+	return false
+}
+
 type ProductItemReqParam struct {
 	// unique id of the product
 	ProductID param.Field[string] `json:"product_id" api:"required"`
@@ -694,6 +772,12 @@ type CheckoutSessionPreviewResponse struct {
 	ProductCart []CheckoutSessionPreviewResponseProductCart `json:"product_cart" api:"required"`
 	// Total calculate price of the product cart
 	TotalPrice int64 `json:"total_price" api:"required"`
+	// The lines that each code covers. Absent when the add-on discounts are off.
+	DiscountCoverage []DiscountCoverage `json:"discount_coverage" api:"nullable"`
+	// The renewals of the subscription, one item each time a code ends. Empty for a
+	// cart of more than one subscription: `subscriptions` gives the renewals of each
+	// one. Absent when the add-on discounts are off.
+	FuturePayments []FuturePayment `json:"future_payments" api:"nullable"`
 	// The upcoming billing date for subscriptions, computed relative to now: with a
 	// trial it is `now + trial_period_days`, otherwise `now + payment frequency`.
 	// `None` for one-time-only carts. This is a preview estimate; the authoritative
@@ -737,6 +821,8 @@ type checkoutSessionPreviewResponseJSON struct {
 	PaymentMethodRequired apijson.Field
 	ProductCart           apijson.Field
 	TotalPrice            apijson.Field
+	DiscountCoverage      apijson.Field
+	FuturePayments        apijson.Field
 	NextBillingDate       apijson.Field
 	RecurringBreakup      apijson.Field
 	Subscriptions         apijson.Field
@@ -814,9 +900,12 @@ type CheckoutSessionPreviewResponseProductCart struct {
 	// Whether tax is included in the price
 	TaxInclusive bool `json:"tax_inclusive" api:"required"`
 	// tax rate
-	TaxRate     int64                                            `json:"tax_rate" api:"required"`
-	Addons      []CheckoutSessionPreviewResponseProductCartAddon `json:"addons" api:"nullable"`
-	Description string                                           `json:"description" api:"nullable"`
+	TaxRate int64                                            `json:"tax_rate" api:"required"`
+	Addons  []CheckoutSessionPreviewResponseProductCartAddon `json:"addons" api:"nullable"`
+	// The codes that reduce the product line, with the deduction of each code on the
+	// line. Absent when the add-on discounts are off.
+	AppliedDiscounts []AppliedDiscount `json:"applied_discounts" api:"nullable"`
+	Description      string            `json:"description" api:"nullable"`
 	// Percentage rate (basis points) of the applicable percentage code; null for flat
 	// codes (their deduction is `og_price - discounted_price`).
 	DiscountAmount int64 `json:"discount_amount" api:"nullable"`
@@ -829,6 +918,9 @@ type CheckoutSessionPreviewResponseProductCart struct {
 	MonthlyEquivalent int64 `json:"monthly_equivalent" api:"nullable"`
 	// name of the product
 	Name string `json:"name" api:"nullable"`
+	// The saving of all the applied discount codes together, in basis points of the
+	// unit price before the codes, rounded down. Null when no code changes the price.
+	StackedDiscountBps int64 `json:"stacked_discount_bps" api:"nullable"`
 	// total tax
 	Tax  int64                                         `json:"tax" api:"nullable"`
 	JSON checkoutSessionPreviewResponseProductCartJSON `json:"-"`
@@ -851,11 +943,13 @@ type checkoutSessionPreviewResponseProductCartJSON struct {
 	TaxInclusive       apijson.Field
 	TaxRate            apijson.Field
 	Addons             apijson.Field
+	AppliedDiscounts   apijson.Field
 	Description        apijson.Field
 	DiscountAmount     apijson.Field
 	DiscountCycle      apijson.Field
 	MonthlyEquivalent  apijson.Field
 	Name               apijson.Field
+	StackedDiscountBps apijson.Field
 	Tax                apijson.Field
 	raw                string
 	ExtraFields        map[string]apijson.Field
@@ -879,8 +973,10 @@ type CheckoutSessionPreviewResponseProductCartCreditEntitlement struct {
 	// Unit label (e.g. "API Calls", "Tokens")
 	CreditEntitlementUnit string `json:"credit_entitlement_unit" api:"required"`
 	// Number of credits granted
-	CreditsAmount string                                                         `json:"credits_amount" api:"required"`
-	JSON          checkoutSessionPreviewResponseProductCartCreditEntitlementJSON `json:"-"`
+	CreditsAmount string `json:"credits_amount" api:"required"`
+	// Price of each credit used beyond the balance. Null when overage is not billed.
+	Overage CheckoutSessionPreviewResponseProductCartCreditEntitlementsOverage `json:"overage" api:"nullable"`
+	JSON    checkoutSessionPreviewResponseProductCartCreditEntitlementJSON     `json:"-"`
 }
 
 // checkoutSessionPreviewResponseProductCartCreditEntitlementJSON contains the JSON
@@ -891,6 +987,7 @@ type checkoutSessionPreviewResponseProductCartCreditEntitlementJSON struct {
 	CreditEntitlementName apijson.Field
 	CreditEntitlementUnit apijson.Field
 	CreditsAmount         apijson.Field
+	Overage               apijson.Field
 	raw                   string
 	ExtraFields           map[string]apijson.Field
 }
@@ -903,25 +1000,58 @@ func (r checkoutSessionPreviewResponseProductCartCreditEntitlementJSON) RawJSON(
 	return r.raw
 }
 
+// Price of each credit used beyond the balance. Null when overage is not billed.
+type CheckoutSessionPreviewResponseProductCartCreditEntitlementsOverage struct {
+	Currency Currency `json:"currency" api:"required"`
+	// Price of one credit, in the lowest denomination of `currency`
+	PricePerUnit string                                                                 `json:"price_per_unit" api:"required"`
+	JSON         checkoutSessionPreviewResponseProductCartCreditEntitlementsOverageJSON `json:"-"`
+}
+
+// checkoutSessionPreviewResponseProductCartCreditEntitlementsOverageJSON contains
+// the JSON metadata for the struct
+// [CheckoutSessionPreviewResponseProductCartCreditEntitlementsOverage]
+type checkoutSessionPreviewResponseProductCartCreditEntitlementsOverageJSON struct {
+	Currency     apijson.Field
+	PricePerUnit apijson.Field
+	raw          string
+	ExtraFields  map[string]apijson.Field
+}
+
+func (r *CheckoutSessionPreviewResponseProductCartCreditEntitlementsOverage) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionPreviewResponseProductCartCreditEntitlementsOverageJSON) RawJSON() string {
+	return r.raw
+}
+
 type CheckoutSessionPreviewResponseProductCartMeter struct {
-	MeasurementUnit string                                             `json:"measurement_unit" api:"required"`
-	Name            string                                             `json:"name" api:"required"`
-	PricePerUnit    string                                             `json:"price_per_unit" api:"required"`
-	Description     string                                             `json:"description" api:"nullable"`
-	FreeThreshold   int64                                              `json:"free_threshold" api:"nullable"`
-	JSON            checkoutSessionPreviewResponseProductCartMeterJSON `json:"-"`
+	MeasurementUnit string `json:"measurement_unit" api:"required"`
+	Name            string `json:"name" api:"required"`
+	PricePerUnit    string `json:"price_per_unit" api:"required"`
+	// The credit entitlement that the usage draws from. Null when the meter bills in
+	// money.
+	CreditEntitlementID string `json:"credit_entitlement_id" api:"nullable"`
+	Description         string `json:"description" api:"nullable"`
+	FreeThreshold       int64  `json:"free_threshold" api:"nullable"`
+	// Number of meter units that use one credit
+	MeterUnitsPerCredit string                                             `json:"meter_units_per_credit" api:"nullable"`
+	JSON                checkoutSessionPreviewResponseProductCartMeterJSON `json:"-"`
 }
 
 // checkoutSessionPreviewResponseProductCartMeterJSON contains the JSON metadata
 // for the struct [CheckoutSessionPreviewResponseProductCartMeter]
 type checkoutSessionPreviewResponseProductCartMeterJSON struct {
-	MeasurementUnit apijson.Field
-	Name            apijson.Field
-	PricePerUnit    apijson.Field
-	Description     apijson.Field
-	FreeThreshold   apijson.Field
-	raw             string
-	ExtraFields     map[string]apijson.Field
+	MeasurementUnit     apijson.Field
+	Name                apijson.Field
+	PricePerUnit        apijson.Field
+	CreditEntitlementID apijson.Field
+	Description         apijson.Field
+	FreeThreshold       apijson.Field
+	MeterUnitsPerCredit apijson.Field
+	raw                 string
+	ExtraFields         map[string]apijson.Field
 }
 
 func (r *CheckoutSessionPreviewResponseProductCartMeter) UnmarshalJSON(data []byte) (err error) {
@@ -955,7 +1085,13 @@ type CheckoutSessionPreviewResponseProductCartAddon struct {
 	TaxCategory  TaxCategory `json:"tax_category" api:"required"`
 	TaxInclusive bool        `json:"tax_inclusive" api:"required"`
 	TaxRate      int64       `json:"tax_rate" api:"required"`
-	Description  string      `json:"description" api:"nullable"`
+	// The codes that reduce this add-on line, with the deduction of each code on the
+	// line. Absent when the add-on discounts are off.
+	AppliedDiscounts []AppliedDiscount `json:"applied_discounts" api:"nullable"`
+	// The trial end, when the add-on bills from the trial end: an At trial end add-on
+	// of a subscription in a trial. Absent in each other case.
+	BillingStartsAt time.Time `json:"billing_starts_at" api:"nullable" format:"date-time"`
+	Description     string    `json:"description" api:"nullable"`
 	// Percentage rate (basis points) of the applicable percentage code; null for flat
 	// codes (their deduction is `og_price - discounted_price`).
 	DiscountAmount int64 `json:"discount_amount" api:"nullable"`
@@ -982,6 +1118,8 @@ type checkoutSessionPreviewResponseProductCartAddonJSON struct {
 	TaxCategory         apijson.Field
 	TaxInclusive        apijson.Field
 	TaxRate             apijson.Field
+	AppliedDiscounts    apijson.Field
+	BillingStartsAt     apijson.Field
 	Description         apijson.Field
 	DiscountAmount      apijson.Field
 	PriceBreakdown      apijson.Field
@@ -1038,6 +1176,12 @@ type CheckoutSessionPreviewResponseSubscription struct {
 	ProductID string `json:"product_id" api:"required"`
 	// The amount of each renewal, including tax.
 	RecurringAmount int64 `json:"recurring_amount" api:"required"`
+	// The lines of this subscription that each code covers. Absent when the add-on
+	// discounts are off.
+	DiscountCoverage []DiscountCoverage `json:"discount_coverage" api:"nullable"`
+	// The renewals of this subscription, one item each time a code ends. Absent when
+	// the add-on discounts are off.
+	FuturePayments []FuturePayment `json:"future_payments" api:"nullable"`
 	// A preview of the first renewal date. The date is set when the subscription
 	// activates.
 	NextBillingDate time.Time `json:"next_billing_date" api:"nullable" format:"date-time"`
@@ -1053,15 +1197,17 @@ type CheckoutSessionPreviewResponseSubscription struct {
 // checkoutSessionPreviewResponseSubscriptionJSON contains the JSON metadata for
 // the struct [CheckoutSessionPreviewResponseSubscription]
 type checkoutSessionPreviewResponseSubscriptionJSON struct {
-	AmountDueNow    apijson.Field
-	ProductID       apijson.Field
-	RecurringAmount apijson.Field
-	NextBillingDate apijson.Field
-	RecurringTax    apijson.Field
-	TaxDueNow       apijson.Field
-	TrialPeriodDays apijson.Field
-	raw             string
-	ExtraFields     map[string]apijson.Field
+	AmountDueNow     apijson.Field
+	ProductID        apijson.Field
+	RecurringAmount  apijson.Field
+	DiscountCoverage apijson.Field
+	FuturePayments   apijson.Field
+	NextBillingDate  apijson.Field
+	RecurringTax     apijson.Field
+	TaxDueNow        apijson.Field
+	TrialPeriodDays  apijson.Field
+	raw              string
+	ExtraFields      map[string]apijson.Field
 }
 
 func (r *CheckoutSessionPreviewResponseSubscription) UnmarshalJSON(data []byte) (err error) {
