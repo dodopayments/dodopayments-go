@@ -1,14 +1,5 @@
 # Changelog
 
-## [1.130.0](https://github.com/dodopayments/dodopayments-go/compare/v1.129.0...v1.130.0) (2026-12-18)
-
-
-### Features
-
-* **api:** credit auto top-up, manual entitlement grants and usage thresholds; sync spec to prod 1.128.8 ([3210c4c](https://github.com/dodopayments/dodopayments-go/commit/3210c4c3be2b24dacfcda84f90261bcaa514371f))
-* expose GET /me as client.me.retrieve() ([9bc33ae](https://github.com/dodopayments/dodopayments-go/commit/9bc33ae1e8389997760d74935f1d669fc90cc98b))
-* expose GET /me as client.me.retrieve() ([a72c7d2](https://github.com/dodopayments/dodopayments-go/commit/a72c7d2975593d0c6a199a1d62cf739119484d51))
-
 ## [1.129.0](https://github.com/dodopayments/dodopayments-go/compare/v1.128.0...v1.129.0) (2026-12-08)
 
 
