@@ -97,7 +97,7 @@ func TestRefundListWithOptionalParams(t *testing.T) {
 		SortBy:         dodopayments.F(dodopayments.RefundListParamsSortByCreatedAt),
 		SortOrder:      dodopayments.F(dodopayments.RefundListParamsSortOrderAsc),
 		Status:         dodopayments.F(dodopayments.RefundListParamsStatusSucceeded),
-		Statuses:       dodopayments.F([]dodopayments.RefundListParamsStatus{dodopayments.RefundListParamsStatusSucceeded}),
+		Statuses:       dodopayments.F([]dodopayments.RefundStatus{dodopayments.RefundStatusSucceeded}),
 		SubscriptionID: dodopayments.F("subscription_id"),
 	})
 	if err != nil {

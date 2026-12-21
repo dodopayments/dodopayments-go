@@ -223,7 +223,7 @@ func TestSubscriptionListWithOptionalParams(t *testing.T) {
 		SortBy:                   dodopayments.F(dodopayments.SubscriptionListParamsSortByCreatedAt),
 		SortOrder:                dodopayments.F(dodopayments.SubscriptionListParamsSortOrderAsc),
 		Status:                   dodopayments.F(dodopayments.SubscriptionListParamsStatusPending),
-		Statuses:                 dodopayments.F([]dodopayments.SubscriptionListParamsStatus{dodopayments.SubscriptionListParamsStatusPending}),
+		Statuses:                 dodopayments.F([]dodopayments.SubscriptionStatus{dodopayments.SubscriptionStatusPending}),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error

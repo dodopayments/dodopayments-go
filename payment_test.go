@@ -127,7 +127,7 @@ func TestPaymentListWithOptionalParams(t *testing.T) {
 		SortBy:            dodopayments.F(dodopayments.PaymentListParamsSortByCreatedAt),
 		SortOrder:         dodopayments.F(dodopayments.PaymentListParamsSortOrderAsc),
 		Status:            dodopayments.F(dodopayments.PaymentListParamsStatusSucceeded),
-		Statuses:          dodopayments.F([]dodopayments.PaymentListParamsStatus{dodopayments.PaymentListParamsStatusSucceeded}),
+		Statuses:          dodopayments.F([]dodopayments.IntentStatus{dodopayments.IntentStatusSucceeded}),
 		SubscriptionID:    dodopayments.F("subscription_id"),
 		TotalAmountGte:    dodopayments.F(int64(0)),
 		TotalAmountLte:    dodopayments.F(int64(0)),

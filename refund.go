@@ -257,7 +257,7 @@ type RefundListParams struct {
 	Status param.Field[RefundListParamsStatus] `query:"status"`
 	// Filter by more than one status. Each refund in the list has one of these
 	// statuses. With `status`, each refund must also have that status.
-	Statuses param.Field[[]RefundListParamsStatus] `query:"statuses"`
+	Statuses param.Field[[]RefundStatus] `query:"statuses"`
 	// Filter by subscription id
 	SubscriptionID param.Field[string] `query:"subscription_id"`
 }

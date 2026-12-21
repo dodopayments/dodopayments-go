@@ -2486,7 +2486,7 @@ type SubscriptionListParams struct {
 	Status param.Field[SubscriptionListParamsStatus] `query:"status"`
 	// Filter by more than one status. Each subscription in the list has one of these
 	// statuses. With `status`, each subscription must also have that status.
-	Statuses param.Field[[]SubscriptionListParamsStatus] `query:"statuses"`
+	Statuses param.Field[[]SubscriptionStatus] `query:"statuses"`
 }
 
 // URLQuery serializes [SubscriptionListParams]'s query parameters as `url.Values`.

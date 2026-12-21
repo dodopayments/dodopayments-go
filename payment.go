@@ -1432,7 +1432,7 @@ type PaymentListParams struct {
 	Status param.Field[PaymentListParamsStatus] `query:"status"`
 	// Filter by more than one status. Each payment in the list has one of these
 	// statuses. With `status`, each payment must also have that status.
-	Statuses param.Field[[]PaymentListParamsStatus] `query:"statuses"`
+	Statuses param.Field[[]IntentStatus] `query:"statuses"`
 	// Filter by subscription id
 	SubscriptionID param.Field[string] `query:"subscription_id"`
 	// Get the payments with a `total_amount` that is equal to or more than this value,
