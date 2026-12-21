@@ -536,18 +536,38 @@ func (r CustomerUpdateParams) MarshalJSON() (data []byte, err error) {
 }
 
 type CustomerListParams struct {
+	// Filter by billing country. Each customer in the list has a minimum of one
+	// payment with one of these countries.
+	BillingCountry param.Field[[]CustomerListParamsBillingCountry] `query:"billing_country"`
 	// Filter customers created on or after this timestamp
 	CreatedAtGte param.Field[time.Time] `query:"created_at_gte" format:"date-time"`
 	// Filter customers created on or before this timestamp
 	CreatedAtLte param.Field[time.Time] `query:"created_at_lte" format:"date-time"`
 	// Filter by customer email
 	Email param.Field[string] `query:"email"`
+	// With `true`, the list has only the customers with a minimum of one subscription
+	// that gives access: status `active` or `past_due`. With `false`, the list has
+	// only the customers with no such subscription.
+	HasActiveSubscription param.Field[bool] `query:"has_active_subscription"`
+	// With `true`, the list has only the customers with a minimum of one succeeded
+	// payment. With `false`, the list has only the customers with no succeeded
+	// payment.
+	HasSucceededPayment param.Field[bool] `query:"has_succeeded_payment"`
 	// Filter by customer name (partial match, case-insensitive)
 	Name param.Field[string] `query:"name"`
 	// Page number default is 0
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size default is 10 max is 100
 	PageSize param.Field[int64] `query:"page_size"`
+	// Find the customers that contain this text in the customer id, the name or the
+	// email. The text has 3 to 100 characters.
+	Q param.Field[string] `query:"q"`
+	// The field that sets the order of the list. The default is `created_at`.
+	// Customers with the same value are in `created_at` order, then in `customer_id`
+	// order. These orders also follow `sort_order`.
+	SortBy param.Field[CustomerListParamsSortBy] `query:"sort_by"`
+	// The direction of the sort. The default is `desc`.
+	SortOrder param.Field[CustomerListParamsSortOrder] `query:"sort_order"`
 }
 
 // URLQuery serializes [CustomerListParams]'s query parameters as `url.Values`.
@@ -556,6 +576,303 @@ func (r CustomerListParams) URLQuery() (v url.Values) {
 		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
+}
+
+// ISO country code alpha2 variant
+type CustomerListParamsBillingCountry string
+
+const (
+	CustomerListParamsBillingCountryAf CustomerListParamsBillingCountry = "AF"
+	CustomerListParamsBillingCountryAx CustomerListParamsBillingCountry = "AX"
+	CustomerListParamsBillingCountryAl CustomerListParamsBillingCountry = "AL"
+	CustomerListParamsBillingCountryDz CustomerListParamsBillingCountry = "DZ"
+	CustomerListParamsBillingCountryAs CustomerListParamsBillingCountry = "AS"
+	CustomerListParamsBillingCountryAd CustomerListParamsBillingCountry = "AD"
+	CustomerListParamsBillingCountryAo CustomerListParamsBillingCountry = "AO"
+	CustomerListParamsBillingCountryAI CustomerListParamsBillingCountry = "AI"
+	CustomerListParamsBillingCountryAq CustomerListParamsBillingCountry = "AQ"
+	CustomerListParamsBillingCountryAg CustomerListParamsBillingCountry = "AG"
+	CustomerListParamsBillingCountryAr CustomerListParamsBillingCountry = "AR"
+	CustomerListParamsBillingCountryAm CustomerListParamsBillingCountry = "AM"
+	CustomerListParamsBillingCountryAw CustomerListParamsBillingCountry = "AW"
+	CustomerListParamsBillingCountryAu CustomerListParamsBillingCountry = "AU"
+	CustomerListParamsBillingCountryAt CustomerListParamsBillingCountry = "AT"
+	CustomerListParamsBillingCountryAz CustomerListParamsBillingCountry = "AZ"
+	CustomerListParamsBillingCountryBs CustomerListParamsBillingCountry = "BS"
+	CustomerListParamsBillingCountryBh CustomerListParamsBillingCountry = "BH"
+	CustomerListParamsBillingCountryBd CustomerListParamsBillingCountry = "BD"
+	CustomerListParamsBillingCountryBb CustomerListParamsBillingCountry = "BB"
+	CustomerListParamsBillingCountryBy CustomerListParamsBillingCountry = "BY"
+	CustomerListParamsBillingCountryBe CustomerListParamsBillingCountry = "BE"
+	CustomerListParamsBillingCountryBz CustomerListParamsBillingCountry = "BZ"
+	CustomerListParamsBillingCountryBj CustomerListParamsBillingCountry = "BJ"
+	CustomerListParamsBillingCountryBm CustomerListParamsBillingCountry = "BM"
+	CustomerListParamsBillingCountryBt CustomerListParamsBillingCountry = "BT"
+	CustomerListParamsBillingCountryBo CustomerListParamsBillingCountry = "BO"
+	CustomerListParamsBillingCountryBq CustomerListParamsBillingCountry = "BQ"
+	CustomerListParamsBillingCountryBa CustomerListParamsBillingCountry = "BA"
+	CustomerListParamsBillingCountryBw CustomerListParamsBillingCountry = "BW"
+	CustomerListParamsBillingCountryBv CustomerListParamsBillingCountry = "BV"
+	CustomerListParamsBillingCountryBr CustomerListParamsBillingCountry = "BR"
+	CustomerListParamsBillingCountryIo CustomerListParamsBillingCountry = "IO"
+	CustomerListParamsBillingCountryBn CustomerListParamsBillingCountry = "BN"
+	CustomerListParamsBillingCountryBg CustomerListParamsBillingCountry = "BG"
+	CustomerListParamsBillingCountryBf CustomerListParamsBillingCountry = "BF"
+	CustomerListParamsBillingCountryBi CustomerListParamsBillingCountry = "BI"
+	CustomerListParamsBillingCountryKh CustomerListParamsBillingCountry = "KH"
+	CustomerListParamsBillingCountryCm CustomerListParamsBillingCountry = "CM"
+	CustomerListParamsBillingCountryCa CustomerListParamsBillingCountry = "CA"
+	CustomerListParamsBillingCountryCv CustomerListParamsBillingCountry = "CV"
+	CustomerListParamsBillingCountryKy CustomerListParamsBillingCountry = "KY"
+	CustomerListParamsBillingCountryCf CustomerListParamsBillingCountry = "CF"
+	CustomerListParamsBillingCountryTd CustomerListParamsBillingCountry = "TD"
+	CustomerListParamsBillingCountryCl CustomerListParamsBillingCountry = "CL"
+	CustomerListParamsBillingCountryCn CustomerListParamsBillingCountry = "CN"
+	CustomerListParamsBillingCountryCx CustomerListParamsBillingCountry = "CX"
+	CustomerListParamsBillingCountryCc CustomerListParamsBillingCountry = "CC"
+	CustomerListParamsBillingCountryCo CustomerListParamsBillingCountry = "CO"
+	CustomerListParamsBillingCountryKm CustomerListParamsBillingCountry = "KM"
+	CustomerListParamsBillingCountryCg CustomerListParamsBillingCountry = "CG"
+	CustomerListParamsBillingCountryCd CustomerListParamsBillingCountry = "CD"
+	CustomerListParamsBillingCountryCk CustomerListParamsBillingCountry = "CK"
+	CustomerListParamsBillingCountryCr CustomerListParamsBillingCountry = "CR"
+	CustomerListParamsBillingCountryCi CustomerListParamsBillingCountry = "CI"
+	CustomerListParamsBillingCountryHr CustomerListParamsBillingCountry = "HR"
+	CustomerListParamsBillingCountryCu CustomerListParamsBillingCountry = "CU"
+	CustomerListParamsBillingCountryCw CustomerListParamsBillingCountry = "CW"
+	CustomerListParamsBillingCountryCy CustomerListParamsBillingCountry = "CY"
+	CustomerListParamsBillingCountryCz CustomerListParamsBillingCountry = "CZ"
+	CustomerListParamsBillingCountryDk CustomerListParamsBillingCountry = "DK"
+	CustomerListParamsBillingCountryDj CustomerListParamsBillingCountry = "DJ"
+	CustomerListParamsBillingCountryDm CustomerListParamsBillingCountry = "DM"
+	CustomerListParamsBillingCountryDo CustomerListParamsBillingCountry = "DO"
+	CustomerListParamsBillingCountryEc CustomerListParamsBillingCountry = "EC"
+	CustomerListParamsBillingCountryEg CustomerListParamsBillingCountry = "EG"
+	CustomerListParamsBillingCountrySv CustomerListParamsBillingCountry = "SV"
+	CustomerListParamsBillingCountryGq CustomerListParamsBillingCountry = "GQ"
+	CustomerListParamsBillingCountryEr CustomerListParamsBillingCountry = "ER"
+	CustomerListParamsBillingCountryEe CustomerListParamsBillingCountry = "EE"
+	CustomerListParamsBillingCountryEt CustomerListParamsBillingCountry = "ET"
+	CustomerListParamsBillingCountryFk CustomerListParamsBillingCountry = "FK"
+	CustomerListParamsBillingCountryFo CustomerListParamsBillingCountry = "FO"
+	CustomerListParamsBillingCountryFj CustomerListParamsBillingCountry = "FJ"
+	CustomerListParamsBillingCountryFi CustomerListParamsBillingCountry = "FI"
+	CustomerListParamsBillingCountryFr CustomerListParamsBillingCountry = "FR"
+	CustomerListParamsBillingCountryGf CustomerListParamsBillingCountry = "GF"
+	CustomerListParamsBillingCountryPf CustomerListParamsBillingCountry = "PF"
+	CustomerListParamsBillingCountryTf CustomerListParamsBillingCountry = "TF"
+	CustomerListParamsBillingCountryGa CustomerListParamsBillingCountry = "GA"
+	CustomerListParamsBillingCountryGm CustomerListParamsBillingCountry = "GM"
+	CustomerListParamsBillingCountryGe CustomerListParamsBillingCountry = "GE"
+	CustomerListParamsBillingCountryDe CustomerListParamsBillingCountry = "DE"
+	CustomerListParamsBillingCountryGh CustomerListParamsBillingCountry = "GH"
+	CustomerListParamsBillingCountryGi CustomerListParamsBillingCountry = "GI"
+	CustomerListParamsBillingCountryGr CustomerListParamsBillingCountry = "GR"
+	CustomerListParamsBillingCountryGl CustomerListParamsBillingCountry = "GL"
+	CustomerListParamsBillingCountryGd CustomerListParamsBillingCountry = "GD"
+	CustomerListParamsBillingCountryGp CustomerListParamsBillingCountry = "GP"
+	CustomerListParamsBillingCountryGu CustomerListParamsBillingCountry = "GU"
+	CustomerListParamsBillingCountryGt CustomerListParamsBillingCountry = "GT"
+	CustomerListParamsBillingCountryGg CustomerListParamsBillingCountry = "GG"
+	CustomerListParamsBillingCountryGn CustomerListParamsBillingCountry = "GN"
+	CustomerListParamsBillingCountryGw CustomerListParamsBillingCountry = "GW"
+	CustomerListParamsBillingCountryGy CustomerListParamsBillingCountry = "GY"
+	CustomerListParamsBillingCountryHt CustomerListParamsBillingCountry = "HT"
+	CustomerListParamsBillingCountryHm CustomerListParamsBillingCountry = "HM"
+	CustomerListParamsBillingCountryVa CustomerListParamsBillingCountry = "VA"
+	CustomerListParamsBillingCountryHn CustomerListParamsBillingCountry = "HN"
+	CustomerListParamsBillingCountryHk CustomerListParamsBillingCountry = "HK"
+	CustomerListParamsBillingCountryHu CustomerListParamsBillingCountry = "HU"
+	CustomerListParamsBillingCountryIs CustomerListParamsBillingCountry = "IS"
+	CustomerListParamsBillingCountryIn CustomerListParamsBillingCountry = "IN"
+	CustomerListParamsBillingCountryID CustomerListParamsBillingCountry = "ID"
+	CustomerListParamsBillingCountryIr CustomerListParamsBillingCountry = "IR"
+	CustomerListParamsBillingCountryIq CustomerListParamsBillingCountry = "IQ"
+	CustomerListParamsBillingCountryIe CustomerListParamsBillingCountry = "IE"
+	CustomerListParamsBillingCountryIm CustomerListParamsBillingCountry = "IM"
+	CustomerListParamsBillingCountryIl CustomerListParamsBillingCountry = "IL"
+	CustomerListParamsBillingCountryIt CustomerListParamsBillingCountry = "IT"
+	CustomerListParamsBillingCountryJm CustomerListParamsBillingCountry = "JM"
+	CustomerListParamsBillingCountryJp CustomerListParamsBillingCountry = "JP"
+	CustomerListParamsBillingCountryJe CustomerListParamsBillingCountry = "JE"
+	CustomerListParamsBillingCountryJo CustomerListParamsBillingCountry = "JO"
+	CustomerListParamsBillingCountryKz CustomerListParamsBillingCountry = "KZ"
+	CustomerListParamsBillingCountryKe CustomerListParamsBillingCountry = "KE"
+	CustomerListParamsBillingCountryKi CustomerListParamsBillingCountry = "KI"
+	CustomerListParamsBillingCountryKp CustomerListParamsBillingCountry = "KP"
+	CustomerListParamsBillingCountryKr CustomerListParamsBillingCountry = "KR"
+	CustomerListParamsBillingCountryKw CustomerListParamsBillingCountry = "KW"
+	CustomerListParamsBillingCountryKg CustomerListParamsBillingCountry = "KG"
+	CustomerListParamsBillingCountryLa CustomerListParamsBillingCountry = "LA"
+	CustomerListParamsBillingCountryLv CustomerListParamsBillingCountry = "LV"
+	CustomerListParamsBillingCountryLb CustomerListParamsBillingCountry = "LB"
+	CustomerListParamsBillingCountryLs CustomerListParamsBillingCountry = "LS"
+	CustomerListParamsBillingCountryLr CustomerListParamsBillingCountry = "LR"
+	CustomerListParamsBillingCountryLy CustomerListParamsBillingCountry = "LY"
+	CustomerListParamsBillingCountryLi CustomerListParamsBillingCountry = "LI"
+	CustomerListParamsBillingCountryLt CustomerListParamsBillingCountry = "LT"
+	CustomerListParamsBillingCountryLu CustomerListParamsBillingCountry = "LU"
+	CustomerListParamsBillingCountryMo CustomerListParamsBillingCountry = "MO"
+	CustomerListParamsBillingCountryMk CustomerListParamsBillingCountry = "MK"
+	CustomerListParamsBillingCountryMg CustomerListParamsBillingCountry = "MG"
+	CustomerListParamsBillingCountryMw CustomerListParamsBillingCountry = "MW"
+	CustomerListParamsBillingCountryMy CustomerListParamsBillingCountry = "MY"
+	CustomerListParamsBillingCountryMv CustomerListParamsBillingCountry = "MV"
+	CustomerListParamsBillingCountryMl CustomerListParamsBillingCountry = "ML"
+	CustomerListParamsBillingCountryMt CustomerListParamsBillingCountry = "MT"
+	CustomerListParamsBillingCountryMh CustomerListParamsBillingCountry = "MH"
+	CustomerListParamsBillingCountryMq CustomerListParamsBillingCountry = "MQ"
+	CustomerListParamsBillingCountryMr CustomerListParamsBillingCountry = "MR"
+	CustomerListParamsBillingCountryMu CustomerListParamsBillingCountry = "MU"
+	CustomerListParamsBillingCountryYt CustomerListParamsBillingCountry = "YT"
+	CustomerListParamsBillingCountryMx CustomerListParamsBillingCountry = "MX"
+	CustomerListParamsBillingCountryFm CustomerListParamsBillingCountry = "FM"
+	CustomerListParamsBillingCountryMd CustomerListParamsBillingCountry = "MD"
+	CustomerListParamsBillingCountryMc CustomerListParamsBillingCountry = "MC"
+	CustomerListParamsBillingCountryMn CustomerListParamsBillingCountry = "MN"
+	CustomerListParamsBillingCountryMe CustomerListParamsBillingCountry = "ME"
+	CustomerListParamsBillingCountryMs CustomerListParamsBillingCountry = "MS"
+	CustomerListParamsBillingCountryMa CustomerListParamsBillingCountry = "MA"
+	CustomerListParamsBillingCountryMz CustomerListParamsBillingCountry = "MZ"
+	CustomerListParamsBillingCountryMm CustomerListParamsBillingCountry = "MM"
+	CustomerListParamsBillingCountryNa CustomerListParamsBillingCountry = "NA"
+	CustomerListParamsBillingCountryNr CustomerListParamsBillingCountry = "NR"
+	CustomerListParamsBillingCountryNp CustomerListParamsBillingCountry = "NP"
+	CustomerListParamsBillingCountryNl CustomerListParamsBillingCountry = "NL"
+	CustomerListParamsBillingCountryNc CustomerListParamsBillingCountry = "NC"
+	CustomerListParamsBillingCountryNz CustomerListParamsBillingCountry = "NZ"
+	CustomerListParamsBillingCountryNi CustomerListParamsBillingCountry = "NI"
+	CustomerListParamsBillingCountryNe CustomerListParamsBillingCountry = "NE"
+	CustomerListParamsBillingCountryNg CustomerListParamsBillingCountry = "NG"
+	CustomerListParamsBillingCountryNu CustomerListParamsBillingCountry = "NU"
+	CustomerListParamsBillingCountryNf CustomerListParamsBillingCountry = "NF"
+	CustomerListParamsBillingCountryMp CustomerListParamsBillingCountry = "MP"
+	CustomerListParamsBillingCountryNo CustomerListParamsBillingCountry = "NO"
+	CustomerListParamsBillingCountryOm CustomerListParamsBillingCountry = "OM"
+	CustomerListParamsBillingCountryPk CustomerListParamsBillingCountry = "PK"
+	CustomerListParamsBillingCountryPw CustomerListParamsBillingCountry = "PW"
+	CustomerListParamsBillingCountryPs CustomerListParamsBillingCountry = "PS"
+	CustomerListParamsBillingCountryPa CustomerListParamsBillingCountry = "PA"
+	CustomerListParamsBillingCountryPg CustomerListParamsBillingCountry = "PG"
+	CustomerListParamsBillingCountryPy CustomerListParamsBillingCountry = "PY"
+	CustomerListParamsBillingCountryPe CustomerListParamsBillingCountry = "PE"
+	CustomerListParamsBillingCountryPh CustomerListParamsBillingCountry = "PH"
+	CustomerListParamsBillingCountryPn CustomerListParamsBillingCountry = "PN"
+	CustomerListParamsBillingCountryPl CustomerListParamsBillingCountry = "PL"
+	CustomerListParamsBillingCountryPt CustomerListParamsBillingCountry = "PT"
+	CustomerListParamsBillingCountryPr CustomerListParamsBillingCountry = "PR"
+	CustomerListParamsBillingCountryQa CustomerListParamsBillingCountry = "QA"
+	CustomerListParamsBillingCountryRe CustomerListParamsBillingCountry = "RE"
+	CustomerListParamsBillingCountryRo CustomerListParamsBillingCountry = "RO"
+	CustomerListParamsBillingCountryRu CustomerListParamsBillingCountry = "RU"
+	CustomerListParamsBillingCountryRw CustomerListParamsBillingCountry = "RW"
+	CustomerListParamsBillingCountryBl CustomerListParamsBillingCountry = "BL"
+	CustomerListParamsBillingCountrySh CustomerListParamsBillingCountry = "SH"
+	CustomerListParamsBillingCountryKn CustomerListParamsBillingCountry = "KN"
+	CustomerListParamsBillingCountryLc CustomerListParamsBillingCountry = "LC"
+	CustomerListParamsBillingCountryMf CustomerListParamsBillingCountry = "MF"
+	CustomerListParamsBillingCountryPm CustomerListParamsBillingCountry = "PM"
+	CustomerListParamsBillingCountryVc CustomerListParamsBillingCountry = "VC"
+	CustomerListParamsBillingCountryWs CustomerListParamsBillingCountry = "WS"
+	CustomerListParamsBillingCountrySm CustomerListParamsBillingCountry = "SM"
+	CustomerListParamsBillingCountrySt CustomerListParamsBillingCountry = "ST"
+	CustomerListParamsBillingCountrySa CustomerListParamsBillingCountry = "SA"
+	CustomerListParamsBillingCountrySn CustomerListParamsBillingCountry = "SN"
+	CustomerListParamsBillingCountryRs CustomerListParamsBillingCountry = "RS"
+	CustomerListParamsBillingCountrySc CustomerListParamsBillingCountry = "SC"
+	CustomerListParamsBillingCountrySl CustomerListParamsBillingCountry = "SL"
+	CustomerListParamsBillingCountrySg CustomerListParamsBillingCountry = "SG"
+	CustomerListParamsBillingCountrySx CustomerListParamsBillingCountry = "SX"
+	CustomerListParamsBillingCountrySk CustomerListParamsBillingCountry = "SK"
+	CustomerListParamsBillingCountrySi CustomerListParamsBillingCountry = "SI"
+	CustomerListParamsBillingCountrySb CustomerListParamsBillingCountry = "SB"
+	CustomerListParamsBillingCountrySo CustomerListParamsBillingCountry = "SO"
+	CustomerListParamsBillingCountryZa CustomerListParamsBillingCountry = "ZA"
+	CustomerListParamsBillingCountryGs CustomerListParamsBillingCountry = "GS"
+	CustomerListParamsBillingCountrySS CustomerListParamsBillingCountry = "SS"
+	CustomerListParamsBillingCountryEs CustomerListParamsBillingCountry = "ES"
+	CustomerListParamsBillingCountryLk CustomerListParamsBillingCountry = "LK"
+	CustomerListParamsBillingCountrySd CustomerListParamsBillingCountry = "SD"
+	CustomerListParamsBillingCountrySr CustomerListParamsBillingCountry = "SR"
+	CustomerListParamsBillingCountrySj CustomerListParamsBillingCountry = "SJ"
+	CustomerListParamsBillingCountrySz CustomerListParamsBillingCountry = "SZ"
+	CustomerListParamsBillingCountrySe CustomerListParamsBillingCountry = "SE"
+	CustomerListParamsBillingCountryCh CustomerListParamsBillingCountry = "CH"
+	CustomerListParamsBillingCountrySy CustomerListParamsBillingCountry = "SY"
+	CustomerListParamsBillingCountryTw CustomerListParamsBillingCountry = "TW"
+	CustomerListParamsBillingCountryTj CustomerListParamsBillingCountry = "TJ"
+	CustomerListParamsBillingCountryTz CustomerListParamsBillingCountry = "TZ"
+	CustomerListParamsBillingCountryTh CustomerListParamsBillingCountry = "TH"
+	CustomerListParamsBillingCountryTl CustomerListParamsBillingCountry = "TL"
+	CustomerListParamsBillingCountryTg CustomerListParamsBillingCountry = "TG"
+	CustomerListParamsBillingCountryTk CustomerListParamsBillingCountry = "TK"
+	CustomerListParamsBillingCountryTo CustomerListParamsBillingCountry = "TO"
+	CustomerListParamsBillingCountryTt CustomerListParamsBillingCountry = "TT"
+	CustomerListParamsBillingCountryTn CustomerListParamsBillingCountry = "TN"
+	CustomerListParamsBillingCountryTr CustomerListParamsBillingCountry = "TR"
+	CustomerListParamsBillingCountryTm CustomerListParamsBillingCountry = "TM"
+	CustomerListParamsBillingCountryTc CustomerListParamsBillingCountry = "TC"
+	CustomerListParamsBillingCountryTv CustomerListParamsBillingCountry = "TV"
+	CustomerListParamsBillingCountryUg CustomerListParamsBillingCountry = "UG"
+	CustomerListParamsBillingCountryUa CustomerListParamsBillingCountry = "UA"
+	CustomerListParamsBillingCountryAe CustomerListParamsBillingCountry = "AE"
+	CustomerListParamsBillingCountryGB CustomerListParamsBillingCountry = "GB"
+	CustomerListParamsBillingCountryUm CustomerListParamsBillingCountry = "UM"
+	CustomerListParamsBillingCountryUs CustomerListParamsBillingCountry = "US"
+	CustomerListParamsBillingCountryUy CustomerListParamsBillingCountry = "UY"
+	CustomerListParamsBillingCountryUz CustomerListParamsBillingCountry = "UZ"
+	CustomerListParamsBillingCountryVu CustomerListParamsBillingCountry = "VU"
+	CustomerListParamsBillingCountryVe CustomerListParamsBillingCountry = "VE"
+	CustomerListParamsBillingCountryVn CustomerListParamsBillingCountry = "VN"
+	CustomerListParamsBillingCountryVg CustomerListParamsBillingCountry = "VG"
+	CustomerListParamsBillingCountryVi CustomerListParamsBillingCountry = "VI"
+	CustomerListParamsBillingCountryWf CustomerListParamsBillingCountry = "WF"
+	CustomerListParamsBillingCountryEh CustomerListParamsBillingCountry = "EH"
+	CustomerListParamsBillingCountryYe CustomerListParamsBillingCountry = "YE"
+	CustomerListParamsBillingCountryZm CustomerListParamsBillingCountry = "ZM"
+	CustomerListParamsBillingCountryZw CustomerListParamsBillingCountry = "ZW"
+)
+
+func (r CustomerListParamsBillingCountry) IsKnown() bool {
+	switch r {
+	case CustomerListParamsBillingCountryAf, CustomerListParamsBillingCountryAx, CustomerListParamsBillingCountryAl, CustomerListParamsBillingCountryDz, CustomerListParamsBillingCountryAs, CustomerListParamsBillingCountryAd, CustomerListParamsBillingCountryAo, CustomerListParamsBillingCountryAI, CustomerListParamsBillingCountryAq, CustomerListParamsBillingCountryAg, CustomerListParamsBillingCountryAr, CustomerListParamsBillingCountryAm, CustomerListParamsBillingCountryAw, CustomerListParamsBillingCountryAu, CustomerListParamsBillingCountryAt, CustomerListParamsBillingCountryAz, CustomerListParamsBillingCountryBs, CustomerListParamsBillingCountryBh, CustomerListParamsBillingCountryBd, CustomerListParamsBillingCountryBb, CustomerListParamsBillingCountryBy, CustomerListParamsBillingCountryBe, CustomerListParamsBillingCountryBz, CustomerListParamsBillingCountryBj, CustomerListParamsBillingCountryBm, CustomerListParamsBillingCountryBt, CustomerListParamsBillingCountryBo, CustomerListParamsBillingCountryBq, CustomerListParamsBillingCountryBa, CustomerListParamsBillingCountryBw, CustomerListParamsBillingCountryBv, CustomerListParamsBillingCountryBr, CustomerListParamsBillingCountryIo, CustomerListParamsBillingCountryBn, CustomerListParamsBillingCountryBg, CustomerListParamsBillingCountryBf, CustomerListParamsBillingCountryBi, CustomerListParamsBillingCountryKh, CustomerListParamsBillingCountryCm, CustomerListParamsBillingCountryCa, CustomerListParamsBillingCountryCv, CustomerListParamsBillingCountryKy, CustomerListParamsBillingCountryCf, CustomerListParamsBillingCountryTd, CustomerListParamsBillingCountryCl, CustomerListParamsBillingCountryCn, CustomerListParamsBillingCountryCx, CustomerListParamsBillingCountryCc, CustomerListParamsBillingCountryCo, CustomerListParamsBillingCountryKm, CustomerListParamsBillingCountryCg, CustomerListParamsBillingCountryCd, CustomerListParamsBillingCountryCk, CustomerListParamsBillingCountryCr, CustomerListParamsBillingCountryCi, CustomerListParamsBillingCountryHr, CustomerListParamsBillingCountryCu, CustomerListParamsBillingCountryCw, CustomerListParamsBillingCountryCy, CustomerListParamsBillingCountryCz, CustomerListParamsBillingCountryDk, CustomerListParamsBillingCountryDj, CustomerListParamsBillingCountryDm, CustomerListParamsBillingCountryDo, CustomerListParamsBillingCountryEc, CustomerListParamsBillingCountryEg, CustomerListParamsBillingCountrySv, CustomerListParamsBillingCountryGq, CustomerListParamsBillingCountryEr, CustomerListParamsBillingCountryEe, CustomerListParamsBillingCountryEt, CustomerListParamsBillingCountryFk, CustomerListParamsBillingCountryFo, CustomerListParamsBillingCountryFj, CustomerListParamsBillingCountryFi, CustomerListParamsBillingCountryFr, CustomerListParamsBillingCountryGf, CustomerListParamsBillingCountryPf, CustomerListParamsBillingCountryTf, CustomerListParamsBillingCountryGa, CustomerListParamsBillingCountryGm, CustomerListParamsBillingCountryGe, CustomerListParamsBillingCountryDe, CustomerListParamsBillingCountryGh, CustomerListParamsBillingCountryGi, CustomerListParamsBillingCountryGr, CustomerListParamsBillingCountryGl, CustomerListParamsBillingCountryGd, CustomerListParamsBillingCountryGp, CustomerListParamsBillingCountryGu, CustomerListParamsBillingCountryGt, CustomerListParamsBillingCountryGg, CustomerListParamsBillingCountryGn, CustomerListParamsBillingCountryGw, CustomerListParamsBillingCountryGy, CustomerListParamsBillingCountryHt, CustomerListParamsBillingCountryHm, CustomerListParamsBillingCountryVa, CustomerListParamsBillingCountryHn, CustomerListParamsBillingCountryHk, CustomerListParamsBillingCountryHu, CustomerListParamsBillingCountryIs, CustomerListParamsBillingCountryIn, CustomerListParamsBillingCountryID, CustomerListParamsBillingCountryIr, CustomerListParamsBillingCountryIq, CustomerListParamsBillingCountryIe, CustomerListParamsBillingCountryIm, CustomerListParamsBillingCountryIl, CustomerListParamsBillingCountryIt, CustomerListParamsBillingCountryJm, CustomerListParamsBillingCountryJp, CustomerListParamsBillingCountryJe, CustomerListParamsBillingCountryJo, CustomerListParamsBillingCountryKz, CustomerListParamsBillingCountryKe, CustomerListParamsBillingCountryKi, CustomerListParamsBillingCountryKp, CustomerListParamsBillingCountryKr, CustomerListParamsBillingCountryKw, CustomerListParamsBillingCountryKg, CustomerListParamsBillingCountryLa, CustomerListParamsBillingCountryLv, CustomerListParamsBillingCountryLb, CustomerListParamsBillingCountryLs, CustomerListParamsBillingCountryLr, CustomerListParamsBillingCountryLy, CustomerListParamsBillingCountryLi, CustomerListParamsBillingCountryLt, CustomerListParamsBillingCountryLu, CustomerListParamsBillingCountryMo, CustomerListParamsBillingCountryMk, CustomerListParamsBillingCountryMg, CustomerListParamsBillingCountryMw, CustomerListParamsBillingCountryMy, CustomerListParamsBillingCountryMv, CustomerListParamsBillingCountryMl, CustomerListParamsBillingCountryMt, CustomerListParamsBillingCountryMh, CustomerListParamsBillingCountryMq, CustomerListParamsBillingCountryMr, CustomerListParamsBillingCountryMu, CustomerListParamsBillingCountryYt, CustomerListParamsBillingCountryMx, CustomerListParamsBillingCountryFm, CustomerListParamsBillingCountryMd, CustomerListParamsBillingCountryMc, CustomerListParamsBillingCountryMn, CustomerListParamsBillingCountryMe, CustomerListParamsBillingCountryMs, CustomerListParamsBillingCountryMa, CustomerListParamsBillingCountryMz, CustomerListParamsBillingCountryMm, CustomerListParamsBillingCountryNa, CustomerListParamsBillingCountryNr, CustomerListParamsBillingCountryNp, CustomerListParamsBillingCountryNl, CustomerListParamsBillingCountryNc, CustomerListParamsBillingCountryNz, CustomerListParamsBillingCountryNi, CustomerListParamsBillingCountryNe, CustomerListParamsBillingCountryNg, CustomerListParamsBillingCountryNu, CustomerListParamsBillingCountryNf, CustomerListParamsBillingCountryMp, CustomerListParamsBillingCountryNo, CustomerListParamsBillingCountryOm, CustomerListParamsBillingCountryPk, CustomerListParamsBillingCountryPw, CustomerListParamsBillingCountryPs, CustomerListParamsBillingCountryPa, CustomerListParamsBillingCountryPg, CustomerListParamsBillingCountryPy, CustomerListParamsBillingCountryPe, CustomerListParamsBillingCountryPh, CustomerListParamsBillingCountryPn, CustomerListParamsBillingCountryPl, CustomerListParamsBillingCountryPt, CustomerListParamsBillingCountryPr, CustomerListParamsBillingCountryQa, CustomerListParamsBillingCountryRe, CustomerListParamsBillingCountryRo, CustomerListParamsBillingCountryRu, CustomerListParamsBillingCountryRw, CustomerListParamsBillingCountryBl, CustomerListParamsBillingCountrySh, CustomerListParamsBillingCountryKn, CustomerListParamsBillingCountryLc, CustomerListParamsBillingCountryMf, CustomerListParamsBillingCountryPm, CustomerListParamsBillingCountryVc, CustomerListParamsBillingCountryWs, CustomerListParamsBillingCountrySm, CustomerListParamsBillingCountrySt, CustomerListParamsBillingCountrySa, CustomerListParamsBillingCountrySn, CustomerListParamsBillingCountryRs, CustomerListParamsBillingCountrySc, CustomerListParamsBillingCountrySl, CustomerListParamsBillingCountrySg, CustomerListParamsBillingCountrySx, CustomerListParamsBillingCountrySk, CustomerListParamsBillingCountrySi, CustomerListParamsBillingCountrySb, CustomerListParamsBillingCountrySo, CustomerListParamsBillingCountryZa, CustomerListParamsBillingCountryGs, CustomerListParamsBillingCountrySS, CustomerListParamsBillingCountryEs, CustomerListParamsBillingCountryLk, CustomerListParamsBillingCountrySd, CustomerListParamsBillingCountrySr, CustomerListParamsBillingCountrySj, CustomerListParamsBillingCountrySz, CustomerListParamsBillingCountrySe, CustomerListParamsBillingCountryCh, CustomerListParamsBillingCountrySy, CustomerListParamsBillingCountryTw, CustomerListParamsBillingCountryTj, CustomerListParamsBillingCountryTz, CustomerListParamsBillingCountryTh, CustomerListParamsBillingCountryTl, CustomerListParamsBillingCountryTg, CustomerListParamsBillingCountryTk, CustomerListParamsBillingCountryTo, CustomerListParamsBillingCountryTt, CustomerListParamsBillingCountryTn, CustomerListParamsBillingCountryTr, CustomerListParamsBillingCountryTm, CustomerListParamsBillingCountryTc, CustomerListParamsBillingCountryTv, CustomerListParamsBillingCountryUg, CustomerListParamsBillingCountryUa, CustomerListParamsBillingCountryAe, CustomerListParamsBillingCountryGB, CustomerListParamsBillingCountryUm, CustomerListParamsBillingCountryUs, CustomerListParamsBillingCountryUy, CustomerListParamsBillingCountryUz, CustomerListParamsBillingCountryVu, CustomerListParamsBillingCountryVe, CustomerListParamsBillingCountryVn, CustomerListParamsBillingCountryVg, CustomerListParamsBillingCountryVi, CustomerListParamsBillingCountryWf, CustomerListParamsBillingCountryEh, CustomerListParamsBillingCountryYe, CustomerListParamsBillingCountryZm, CustomerListParamsBillingCountryZw:
+		return true
+	}
+	return false
+}
+
+// The field that sets the order of the list. The default is `created_at`.
+// Customers with the same value are in `created_at` order, then in `customer_id`
+// order. These orders also follow `sort_order`.
+type CustomerListParamsSortBy string
+
+const (
+	CustomerListParamsSortByCreatedAt CustomerListParamsSortBy = "created_at"
+	CustomerListParamsSortByName      CustomerListParamsSortBy = "name"
+)
+
+func (r CustomerListParamsSortBy) IsKnown() bool {
+	switch r {
+	case CustomerListParamsSortByCreatedAt, CustomerListParamsSortByName:
+		return true
+	}
+	return false
+}
+
+// The direction of the sort. The default is `desc`.
+type CustomerListParamsSortOrder string
+
+const (
+	CustomerListParamsSortOrderAsc  CustomerListParamsSortOrder = "asc"
+	CustomerListParamsSortOrderDesc CustomerListParamsSortOrder = "desc"
+)
+
+func (r CustomerListParamsSortOrder) IsKnown() bool {
+	switch r {
+	case CustomerListParamsSortOrderAsc, CustomerListParamsSortOrderDesc:
+		return true
+	}
+	return false
 }
 
 type CustomerListEntitlementGrantsParams struct {

@@ -91,6 +91,9 @@ type Dispute struct {
 	// The time by which the merchant must respond to the dispute, in UTC. An open
 	// dispute that has no response by this time is accepted.
 	RespondBy time.Time `json:"respond_by" api:"required" format:"date-time"`
+	// Dodo's fee for this dispute, net of reversals. It changes when the dispute is
+	// resolved through Visa RDR. Null when no fee applies.
+	Fee FeeAmount `json:"fee" api:"nullable"`
 	// Whether the dispute was resolved by Rapid Dispute Resolution
 	IsResolvedByRdr bool `json:"is_resolved_by_rdr" api:"nullable"`
 	// Remarks
@@ -109,6 +112,7 @@ type disputeJSON struct {
 	DisputeStatus   apijson.Field
 	PaymentID       apijson.Field
 	RespondBy       apijson.Field
+	Fee             apijson.Field
 	IsResolvedByRdr apijson.Field
 	Remarks         apijson.Field
 	raw             string
@@ -190,6 +194,9 @@ type GetDispute struct {
 	// The time by which the merchant must respond to the dispute, in UTC. An open
 	// dispute that has no response by this time is accepted.
 	RespondBy time.Time `json:"respond_by" api:"required" format:"date-time"`
+	// Dodo's fee for this dispute, net of reversals. It changes when the dispute is
+	// resolved through Visa RDR. Null when no fee applies.
+	Fee FeeAmount `json:"fee" api:"nullable"`
 	// Whether the dispute was resolved by Rapid Dispute Resolution
 	IsResolvedByRdr bool `json:"is_resolved_by_rdr" api:"nullable"`
 	// Reason for the dispute
@@ -218,6 +225,7 @@ type getDisputeJSON struct {
 	PaymentID        apijson.Field
 	PaymentProvider  apijson.Field
 	RespondBy        apijson.Field
+	Fee              apijson.Field
 	IsResolvedByRdr  apijson.Field
 	Reason           apijson.Field
 	Remarks          apijson.Field
