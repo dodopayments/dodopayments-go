@@ -382,6 +382,8 @@ type CreditEntitlementCartResponse struct {
 	CreditEntitlementID   string            `json:"credit_entitlement_id" api:"required"`
 	CreditEntitlementName string            `json:"credit_entitlement_name" api:"required"`
 	CreditsAmount         string            `json:"credits_amount" api:"required"`
+	// Whether the unused credits expire at the next renewal or plan change
+	ExpiresAtRenewal bool `json:"expires_at_renewal" api:"required"`
 	// Customer's current overage balance for this entitlement
 	OverageBalance string `json:"overage_balance" api:"required"`
 	// Controls how overage is handled at the end of a billing cycle.
@@ -424,6 +426,7 @@ type creditEntitlementCartResponseJSON struct {
 	CreditEntitlementID        apijson.Field
 	CreditEntitlementName      apijson.Field
 	CreditsAmount              apijson.Field
+	ExpiresAtRenewal           apijson.Field
 	OverageBalance             apijson.Field
 	OverageBehavior            apijson.Field
 	OverageEnabled             apijson.Field
@@ -2397,16 +2400,19 @@ type SubscriptionUpdateParamsCreditEntitlementCart struct {
 	CreditEntitlementID param.Field[string] `json:"credit_entitlement_id" api:"required"`
 	// Auto top-up settings of this credit entitlement on the subscription. The object
 	// replaces all 4 settings.
-	AutoTopUp                  param.Field[AutoTopUpRequestParam] `json:"auto_top_up"`
-	CreditsAmount              param.Field[string]                `json:"credits_amount"`
-	ExpiresAfterDays           param.Field[int64]                 `json:"expires_after_days"`
-	LowBalanceThresholdPercent param.Field[int64]                 `json:"low_balance_threshold_percent"`
-	MaxRolloverCount           param.Field[int64]                 `json:"max_rollover_count"`
-	OverageEnabled             param.Field[bool]                  `json:"overage_enabled"`
-	OverageLimit               param.Field[string]                `json:"overage_limit"`
-	RolloverEnabled            param.Field[bool]                  `json:"rollover_enabled"`
-	RolloverPercentage         param.Field[int64]                 `json:"rollover_percentage"`
-	RolloverTimeframeCount     param.Field[int64]                 `json:"rollover_timeframe_count"`
+	AutoTopUp     param.Field[AutoTopUpRequestParam] `json:"auto_top_up"`
+	CreditsAmount param.Field[string]                `json:"credits_amount"`
+	// The number of days until the credits of each new grant expire. On a row with
+	// `expires_at_renewal`, the credits also expire at the next renewal or plan
+	// change. The earlier time applies.
+	ExpiresAfterDays           param.Field[int64]  `json:"expires_after_days"`
+	LowBalanceThresholdPercent param.Field[int64]  `json:"low_balance_threshold_percent"`
+	MaxRolloverCount           param.Field[int64]  `json:"max_rollover_count"`
+	OverageEnabled             param.Field[bool]   `json:"overage_enabled"`
+	OverageLimit               param.Field[string] `json:"overage_limit"`
+	RolloverEnabled            param.Field[bool]   `json:"rollover_enabled"`
+	RolloverPercentage         param.Field[int64]  `json:"rollover_percentage"`
+	RolloverTimeframeCount     param.Field[int64]  `json:"rollover_timeframe_count"`
 	// Unit of a duration count (e.g. license-key validity period).
 	RolloverTimeframeInterval param.Field[TimeInterval] `json:"rollover_timeframe_interval"`
 }
@@ -2424,6 +2430,9 @@ func (r SubscriptionUpdateParamsDisableOnDemand) MarshalJSON() (data []byte, err
 }
 
 type SubscriptionListParams struct {
+	// Filter by the billing country. Each subscription in the list has one of these
+	// countries.
+	BillingCountry param.Field[[]SubscriptionListParamsBillingCountry] `query:"billing_country"`
 	// filter by Brand id
 	BrandID param.Field[string] `query:"brand_id"`
 	// Filter by cancel_at_next_billing_date (subscriptions scheduled for cancellation)
@@ -2432,6 +2441,8 @@ type SubscriptionListParams struct {
 	CreatedAtGte param.Field[time.Time] `query:"created_at_gte" format:"date-time"`
 	// Get events created before this time
 	CreatedAtLte param.Field[time.Time] `query:"created_at_lte" format:"date-time"`
+	// Filter by currency
+	Currency param.Field[SubscriptionListParamsCurrency] `query:"currency"`
 	// Filter by customer id
 	CustomerID param.Field[string] `query:"customer_id"`
 	// Shows the translated name, description and unit of the catalog entities in this
@@ -2441,14 +2452,41 @@ type SubscriptionListParams struct {
 	// Do not send a text from a localized response back in a create or update request.
 	// The base text then changes to the translated text.
 	Locale param.Field[string] `query:"locale"`
+	// Get the subscriptions with a next billing date at or after this time
+	NextBillingDateGte param.Field[time.Time] `query:"next_billing_date_gte" format:"date-time"`
+	// Get the subscriptions with a next billing date at or before this time
+	NextBillingDateLte param.Field[time.Time] `query:"next_billing_date_lte" format:"date-time"`
 	// Page number default is 0
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size default is 10 max is 100
 	PageSize param.Field[int64] `query:"page_size"`
+	// Filter by the payment interval, for example `Month` or `Year`. Each subscription
+	// in the list has one of these intervals.
+	PaymentFrequencyInterval param.Field[[]SubscriptionListParamsPaymentFrequencyInterval] `query:"payment_frequency_interval"`
 	// Filter by product id
 	ProductID param.Field[string] `query:"product_id"`
+	// Find the subscriptions that contain this text in the subscription id, the
+	// metadata, or the id, name or email of the customer. The text has 3 to 100
+	// characters.
+	Q param.Field[string] `query:"q"`
+	// Get the subscriptions with a `recurring_pre_tax_amount` that is equal to or more
+	// than this value, in the smallest unit of the subscription currency.
+	RecurringPreTaxAmountGte param.Field[int64] `query:"recurring_pre_tax_amount_gte"`
+	// Get the subscriptions with a `recurring_pre_tax_amount` that is equal to or less
+	// than this value, in the smallest unit of the subscription currency.
+	RecurringPreTaxAmountLte param.Field[int64] `query:"recurring_pre_tax_amount_lte"`
+	// The field that sets the order of the list. The default is `created_at`. `amount`
+	// compares `recurring_pre_tax_amount`, and it needs a `currency` filter.
+	// Subscriptions with the same value are in `created_at` order, then in
+	// `subscription_id` order. These orders also follow `sort_order`.
+	SortBy param.Field[SubscriptionListParamsSortBy] `query:"sort_by"`
+	// The direction of the sort. The default is `desc`.
+	SortOrder param.Field[SubscriptionListParamsSortOrder] `query:"sort_order"`
 	// Filter by status
 	Status param.Field[SubscriptionListParamsStatus] `query:"status"`
+	// Filter by more than one status. Each subscription in the list has one of these
+	// statuses. With `status`, each subscription must also have that status.
+	Statuses param.Field[[]SubscriptionStatus] `query:"statuses"`
 }
 
 // URLQuery serializes [SubscriptionListParams]'s query parameters as `url.Values`.
@@ -2457,6 +2495,482 @@ func (r SubscriptionListParams) URLQuery() (v url.Values) {
 		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
+}
+
+// ISO country code alpha2 variant
+type SubscriptionListParamsBillingCountry string
+
+const (
+	SubscriptionListParamsBillingCountryAf SubscriptionListParamsBillingCountry = "AF"
+	SubscriptionListParamsBillingCountryAx SubscriptionListParamsBillingCountry = "AX"
+	SubscriptionListParamsBillingCountryAl SubscriptionListParamsBillingCountry = "AL"
+	SubscriptionListParamsBillingCountryDz SubscriptionListParamsBillingCountry = "DZ"
+	SubscriptionListParamsBillingCountryAs SubscriptionListParamsBillingCountry = "AS"
+	SubscriptionListParamsBillingCountryAd SubscriptionListParamsBillingCountry = "AD"
+	SubscriptionListParamsBillingCountryAo SubscriptionListParamsBillingCountry = "AO"
+	SubscriptionListParamsBillingCountryAI SubscriptionListParamsBillingCountry = "AI"
+	SubscriptionListParamsBillingCountryAq SubscriptionListParamsBillingCountry = "AQ"
+	SubscriptionListParamsBillingCountryAg SubscriptionListParamsBillingCountry = "AG"
+	SubscriptionListParamsBillingCountryAr SubscriptionListParamsBillingCountry = "AR"
+	SubscriptionListParamsBillingCountryAm SubscriptionListParamsBillingCountry = "AM"
+	SubscriptionListParamsBillingCountryAw SubscriptionListParamsBillingCountry = "AW"
+	SubscriptionListParamsBillingCountryAu SubscriptionListParamsBillingCountry = "AU"
+	SubscriptionListParamsBillingCountryAt SubscriptionListParamsBillingCountry = "AT"
+	SubscriptionListParamsBillingCountryAz SubscriptionListParamsBillingCountry = "AZ"
+	SubscriptionListParamsBillingCountryBs SubscriptionListParamsBillingCountry = "BS"
+	SubscriptionListParamsBillingCountryBh SubscriptionListParamsBillingCountry = "BH"
+	SubscriptionListParamsBillingCountryBd SubscriptionListParamsBillingCountry = "BD"
+	SubscriptionListParamsBillingCountryBb SubscriptionListParamsBillingCountry = "BB"
+	SubscriptionListParamsBillingCountryBy SubscriptionListParamsBillingCountry = "BY"
+	SubscriptionListParamsBillingCountryBe SubscriptionListParamsBillingCountry = "BE"
+	SubscriptionListParamsBillingCountryBz SubscriptionListParamsBillingCountry = "BZ"
+	SubscriptionListParamsBillingCountryBj SubscriptionListParamsBillingCountry = "BJ"
+	SubscriptionListParamsBillingCountryBm SubscriptionListParamsBillingCountry = "BM"
+	SubscriptionListParamsBillingCountryBt SubscriptionListParamsBillingCountry = "BT"
+	SubscriptionListParamsBillingCountryBo SubscriptionListParamsBillingCountry = "BO"
+	SubscriptionListParamsBillingCountryBq SubscriptionListParamsBillingCountry = "BQ"
+	SubscriptionListParamsBillingCountryBa SubscriptionListParamsBillingCountry = "BA"
+	SubscriptionListParamsBillingCountryBw SubscriptionListParamsBillingCountry = "BW"
+	SubscriptionListParamsBillingCountryBv SubscriptionListParamsBillingCountry = "BV"
+	SubscriptionListParamsBillingCountryBr SubscriptionListParamsBillingCountry = "BR"
+	SubscriptionListParamsBillingCountryIo SubscriptionListParamsBillingCountry = "IO"
+	SubscriptionListParamsBillingCountryBn SubscriptionListParamsBillingCountry = "BN"
+	SubscriptionListParamsBillingCountryBg SubscriptionListParamsBillingCountry = "BG"
+	SubscriptionListParamsBillingCountryBf SubscriptionListParamsBillingCountry = "BF"
+	SubscriptionListParamsBillingCountryBi SubscriptionListParamsBillingCountry = "BI"
+	SubscriptionListParamsBillingCountryKh SubscriptionListParamsBillingCountry = "KH"
+	SubscriptionListParamsBillingCountryCm SubscriptionListParamsBillingCountry = "CM"
+	SubscriptionListParamsBillingCountryCa SubscriptionListParamsBillingCountry = "CA"
+	SubscriptionListParamsBillingCountryCv SubscriptionListParamsBillingCountry = "CV"
+	SubscriptionListParamsBillingCountryKy SubscriptionListParamsBillingCountry = "KY"
+	SubscriptionListParamsBillingCountryCf SubscriptionListParamsBillingCountry = "CF"
+	SubscriptionListParamsBillingCountryTd SubscriptionListParamsBillingCountry = "TD"
+	SubscriptionListParamsBillingCountryCl SubscriptionListParamsBillingCountry = "CL"
+	SubscriptionListParamsBillingCountryCn SubscriptionListParamsBillingCountry = "CN"
+	SubscriptionListParamsBillingCountryCx SubscriptionListParamsBillingCountry = "CX"
+	SubscriptionListParamsBillingCountryCc SubscriptionListParamsBillingCountry = "CC"
+	SubscriptionListParamsBillingCountryCo SubscriptionListParamsBillingCountry = "CO"
+	SubscriptionListParamsBillingCountryKm SubscriptionListParamsBillingCountry = "KM"
+	SubscriptionListParamsBillingCountryCg SubscriptionListParamsBillingCountry = "CG"
+	SubscriptionListParamsBillingCountryCd SubscriptionListParamsBillingCountry = "CD"
+	SubscriptionListParamsBillingCountryCk SubscriptionListParamsBillingCountry = "CK"
+	SubscriptionListParamsBillingCountryCr SubscriptionListParamsBillingCountry = "CR"
+	SubscriptionListParamsBillingCountryCi SubscriptionListParamsBillingCountry = "CI"
+	SubscriptionListParamsBillingCountryHr SubscriptionListParamsBillingCountry = "HR"
+	SubscriptionListParamsBillingCountryCu SubscriptionListParamsBillingCountry = "CU"
+	SubscriptionListParamsBillingCountryCw SubscriptionListParamsBillingCountry = "CW"
+	SubscriptionListParamsBillingCountryCy SubscriptionListParamsBillingCountry = "CY"
+	SubscriptionListParamsBillingCountryCz SubscriptionListParamsBillingCountry = "CZ"
+	SubscriptionListParamsBillingCountryDk SubscriptionListParamsBillingCountry = "DK"
+	SubscriptionListParamsBillingCountryDj SubscriptionListParamsBillingCountry = "DJ"
+	SubscriptionListParamsBillingCountryDm SubscriptionListParamsBillingCountry = "DM"
+	SubscriptionListParamsBillingCountryDo SubscriptionListParamsBillingCountry = "DO"
+	SubscriptionListParamsBillingCountryEc SubscriptionListParamsBillingCountry = "EC"
+	SubscriptionListParamsBillingCountryEg SubscriptionListParamsBillingCountry = "EG"
+	SubscriptionListParamsBillingCountrySv SubscriptionListParamsBillingCountry = "SV"
+	SubscriptionListParamsBillingCountryGq SubscriptionListParamsBillingCountry = "GQ"
+	SubscriptionListParamsBillingCountryEr SubscriptionListParamsBillingCountry = "ER"
+	SubscriptionListParamsBillingCountryEe SubscriptionListParamsBillingCountry = "EE"
+	SubscriptionListParamsBillingCountryEt SubscriptionListParamsBillingCountry = "ET"
+	SubscriptionListParamsBillingCountryFk SubscriptionListParamsBillingCountry = "FK"
+	SubscriptionListParamsBillingCountryFo SubscriptionListParamsBillingCountry = "FO"
+	SubscriptionListParamsBillingCountryFj SubscriptionListParamsBillingCountry = "FJ"
+	SubscriptionListParamsBillingCountryFi SubscriptionListParamsBillingCountry = "FI"
+	SubscriptionListParamsBillingCountryFr SubscriptionListParamsBillingCountry = "FR"
+	SubscriptionListParamsBillingCountryGf SubscriptionListParamsBillingCountry = "GF"
+	SubscriptionListParamsBillingCountryPf SubscriptionListParamsBillingCountry = "PF"
+	SubscriptionListParamsBillingCountryTf SubscriptionListParamsBillingCountry = "TF"
+	SubscriptionListParamsBillingCountryGa SubscriptionListParamsBillingCountry = "GA"
+	SubscriptionListParamsBillingCountryGm SubscriptionListParamsBillingCountry = "GM"
+	SubscriptionListParamsBillingCountryGe SubscriptionListParamsBillingCountry = "GE"
+	SubscriptionListParamsBillingCountryDe SubscriptionListParamsBillingCountry = "DE"
+	SubscriptionListParamsBillingCountryGh SubscriptionListParamsBillingCountry = "GH"
+	SubscriptionListParamsBillingCountryGi SubscriptionListParamsBillingCountry = "GI"
+	SubscriptionListParamsBillingCountryGr SubscriptionListParamsBillingCountry = "GR"
+	SubscriptionListParamsBillingCountryGl SubscriptionListParamsBillingCountry = "GL"
+	SubscriptionListParamsBillingCountryGd SubscriptionListParamsBillingCountry = "GD"
+	SubscriptionListParamsBillingCountryGp SubscriptionListParamsBillingCountry = "GP"
+	SubscriptionListParamsBillingCountryGu SubscriptionListParamsBillingCountry = "GU"
+	SubscriptionListParamsBillingCountryGt SubscriptionListParamsBillingCountry = "GT"
+	SubscriptionListParamsBillingCountryGg SubscriptionListParamsBillingCountry = "GG"
+	SubscriptionListParamsBillingCountryGn SubscriptionListParamsBillingCountry = "GN"
+	SubscriptionListParamsBillingCountryGw SubscriptionListParamsBillingCountry = "GW"
+	SubscriptionListParamsBillingCountryGy SubscriptionListParamsBillingCountry = "GY"
+	SubscriptionListParamsBillingCountryHt SubscriptionListParamsBillingCountry = "HT"
+	SubscriptionListParamsBillingCountryHm SubscriptionListParamsBillingCountry = "HM"
+	SubscriptionListParamsBillingCountryVa SubscriptionListParamsBillingCountry = "VA"
+	SubscriptionListParamsBillingCountryHn SubscriptionListParamsBillingCountry = "HN"
+	SubscriptionListParamsBillingCountryHk SubscriptionListParamsBillingCountry = "HK"
+	SubscriptionListParamsBillingCountryHu SubscriptionListParamsBillingCountry = "HU"
+	SubscriptionListParamsBillingCountryIs SubscriptionListParamsBillingCountry = "IS"
+	SubscriptionListParamsBillingCountryIn SubscriptionListParamsBillingCountry = "IN"
+	SubscriptionListParamsBillingCountryID SubscriptionListParamsBillingCountry = "ID"
+	SubscriptionListParamsBillingCountryIr SubscriptionListParamsBillingCountry = "IR"
+	SubscriptionListParamsBillingCountryIq SubscriptionListParamsBillingCountry = "IQ"
+	SubscriptionListParamsBillingCountryIe SubscriptionListParamsBillingCountry = "IE"
+	SubscriptionListParamsBillingCountryIm SubscriptionListParamsBillingCountry = "IM"
+	SubscriptionListParamsBillingCountryIl SubscriptionListParamsBillingCountry = "IL"
+	SubscriptionListParamsBillingCountryIt SubscriptionListParamsBillingCountry = "IT"
+	SubscriptionListParamsBillingCountryJm SubscriptionListParamsBillingCountry = "JM"
+	SubscriptionListParamsBillingCountryJp SubscriptionListParamsBillingCountry = "JP"
+	SubscriptionListParamsBillingCountryJe SubscriptionListParamsBillingCountry = "JE"
+	SubscriptionListParamsBillingCountryJo SubscriptionListParamsBillingCountry = "JO"
+	SubscriptionListParamsBillingCountryKz SubscriptionListParamsBillingCountry = "KZ"
+	SubscriptionListParamsBillingCountryKe SubscriptionListParamsBillingCountry = "KE"
+	SubscriptionListParamsBillingCountryKi SubscriptionListParamsBillingCountry = "KI"
+	SubscriptionListParamsBillingCountryKp SubscriptionListParamsBillingCountry = "KP"
+	SubscriptionListParamsBillingCountryKr SubscriptionListParamsBillingCountry = "KR"
+	SubscriptionListParamsBillingCountryKw SubscriptionListParamsBillingCountry = "KW"
+	SubscriptionListParamsBillingCountryKg SubscriptionListParamsBillingCountry = "KG"
+	SubscriptionListParamsBillingCountryLa SubscriptionListParamsBillingCountry = "LA"
+	SubscriptionListParamsBillingCountryLv SubscriptionListParamsBillingCountry = "LV"
+	SubscriptionListParamsBillingCountryLb SubscriptionListParamsBillingCountry = "LB"
+	SubscriptionListParamsBillingCountryLs SubscriptionListParamsBillingCountry = "LS"
+	SubscriptionListParamsBillingCountryLr SubscriptionListParamsBillingCountry = "LR"
+	SubscriptionListParamsBillingCountryLy SubscriptionListParamsBillingCountry = "LY"
+	SubscriptionListParamsBillingCountryLi SubscriptionListParamsBillingCountry = "LI"
+	SubscriptionListParamsBillingCountryLt SubscriptionListParamsBillingCountry = "LT"
+	SubscriptionListParamsBillingCountryLu SubscriptionListParamsBillingCountry = "LU"
+	SubscriptionListParamsBillingCountryMo SubscriptionListParamsBillingCountry = "MO"
+	SubscriptionListParamsBillingCountryMk SubscriptionListParamsBillingCountry = "MK"
+	SubscriptionListParamsBillingCountryMg SubscriptionListParamsBillingCountry = "MG"
+	SubscriptionListParamsBillingCountryMw SubscriptionListParamsBillingCountry = "MW"
+	SubscriptionListParamsBillingCountryMy SubscriptionListParamsBillingCountry = "MY"
+	SubscriptionListParamsBillingCountryMv SubscriptionListParamsBillingCountry = "MV"
+	SubscriptionListParamsBillingCountryMl SubscriptionListParamsBillingCountry = "ML"
+	SubscriptionListParamsBillingCountryMt SubscriptionListParamsBillingCountry = "MT"
+	SubscriptionListParamsBillingCountryMh SubscriptionListParamsBillingCountry = "MH"
+	SubscriptionListParamsBillingCountryMq SubscriptionListParamsBillingCountry = "MQ"
+	SubscriptionListParamsBillingCountryMr SubscriptionListParamsBillingCountry = "MR"
+	SubscriptionListParamsBillingCountryMu SubscriptionListParamsBillingCountry = "MU"
+	SubscriptionListParamsBillingCountryYt SubscriptionListParamsBillingCountry = "YT"
+	SubscriptionListParamsBillingCountryMx SubscriptionListParamsBillingCountry = "MX"
+	SubscriptionListParamsBillingCountryFm SubscriptionListParamsBillingCountry = "FM"
+	SubscriptionListParamsBillingCountryMd SubscriptionListParamsBillingCountry = "MD"
+	SubscriptionListParamsBillingCountryMc SubscriptionListParamsBillingCountry = "MC"
+	SubscriptionListParamsBillingCountryMn SubscriptionListParamsBillingCountry = "MN"
+	SubscriptionListParamsBillingCountryMe SubscriptionListParamsBillingCountry = "ME"
+	SubscriptionListParamsBillingCountryMs SubscriptionListParamsBillingCountry = "MS"
+	SubscriptionListParamsBillingCountryMa SubscriptionListParamsBillingCountry = "MA"
+	SubscriptionListParamsBillingCountryMz SubscriptionListParamsBillingCountry = "MZ"
+	SubscriptionListParamsBillingCountryMm SubscriptionListParamsBillingCountry = "MM"
+	SubscriptionListParamsBillingCountryNa SubscriptionListParamsBillingCountry = "NA"
+	SubscriptionListParamsBillingCountryNr SubscriptionListParamsBillingCountry = "NR"
+	SubscriptionListParamsBillingCountryNp SubscriptionListParamsBillingCountry = "NP"
+	SubscriptionListParamsBillingCountryNl SubscriptionListParamsBillingCountry = "NL"
+	SubscriptionListParamsBillingCountryNc SubscriptionListParamsBillingCountry = "NC"
+	SubscriptionListParamsBillingCountryNz SubscriptionListParamsBillingCountry = "NZ"
+	SubscriptionListParamsBillingCountryNi SubscriptionListParamsBillingCountry = "NI"
+	SubscriptionListParamsBillingCountryNe SubscriptionListParamsBillingCountry = "NE"
+	SubscriptionListParamsBillingCountryNg SubscriptionListParamsBillingCountry = "NG"
+	SubscriptionListParamsBillingCountryNu SubscriptionListParamsBillingCountry = "NU"
+	SubscriptionListParamsBillingCountryNf SubscriptionListParamsBillingCountry = "NF"
+	SubscriptionListParamsBillingCountryMp SubscriptionListParamsBillingCountry = "MP"
+	SubscriptionListParamsBillingCountryNo SubscriptionListParamsBillingCountry = "NO"
+	SubscriptionListParamsBillingCountryOm SubscriptionListParamsBillingCountry = "OM"
+	SubscriptionListParamsBillingCountryPk SubscriptionListParamsBillingCountry = "PK"
+	SubscriptionListParamsBillingCountryPw SubscriptionListParamsBillingCountry = "PW"
+	SubscriptionListParamsBillingCountryPs SubscriptionListParamsBillingCountry = "PS"
+	SubscriptionListParamsBillingCountryPa SubscriptionListParamsBillingCountry = "PA"
+	SubscriptionListParamsBillingCountryPg SubscriptionListParamsBillingCountry = "PG"
+	SubscriptionListParamsBillingCountryPy SubscriptionListParamsBillingCountry = "PY"
+	SubscriptionListParamsBillingCountryPe SubscriptionListParamsBillingCountry = "PE"
+	SubscriptionListParamsBillingCountryPh SubscriptionListParamsBillingCountry = "PH"
+	SubscriptionListParamsBillingCountryPn SubscriptionListParamsBillingCountry = "PN"
+	SubscriptionListParamsBillingCountryPl SubscriptionListParamsBillingCountry = "PL"
+	SubscriptionListParamsBillingCountryPt SubscriptionListParamsBillingCountry = "PT"
+	SubscriptionListParamsBillingCountryPr SubscriptionListParamsBillingCountry = "PR"
+	SubscriptionListParamsBillingCountryQa SubscriptionListParamsBillingCountry = "QA"
+	SubscriptionListParamsBillingCountryRe SubscriptionListParamsBillingCountry = "RE"
+	SubscriptionListParamsBillingCountryRo SubscriptionListParamsBillingCountry = "RO"
+	SubscriptionListParamsBillingCountryRu SubscriptionListParamsBillingCountry = "RU"
+	SubscriptionListParamsBillingCountryRw SubscriptionListParamsBillingCountry = "RW"
+	SubscriptionListParamsBillingCountryBl SubscriptionListParamsBillingCountry = "BL"
+	SubscriptionListParamsBillingCountrySh SubscriptionListParamsBillingCountry = "SH"
+	SubscriptionListParamsBillingCountryKn SubscriptionListParamsBillingCountry = "KN"
+	SubscriptionListParamsBillingCountryLc SubscriptionListParamsBillingCountry = "LC"
+	SubscriptionListParamsBillingCountryMf SubscriptionListParamsBillingCountry = "MF"
+	SubscriptionListParamsBillingCountryPm SubscriptionListParamsBillingCountry = "PM"
+	SubscriptionListParamsBillingCountryVc SubscriptionListParamsBillingCountry = "VC"
+	SubscriptionListParamsBillingCountryWs SubscriptionListParamsBillingCountry = "WS"
+	SubscriptionListParamsBillingCountrySm SubscriptionListParamsBillingCountry = "SM"
+	SubscriptionListParamsBillingCountrySt SubscriptionListParamsBillingCountry = "ST"
+	SubscriptionListParamsBillingCountrySa SubscriptionListParamsBillingCountry = "SA"
+	SubscriptionListParamsBillingCountrySn SubscriptionListParamsBillingCountry = "SN"
+	SubscriptionListParamsBillingCountryRs SubscriptionListParamsBillingCountry = "RS"
+	SubscriptionListParamsBillingCountrySc SubscriptionListParamsBillingCountry = "SC"
+	SubscriptionListParamsBillingCountrySl SubscriptionListParamsBillingCountry = "SL"
+	SubscriptionListParamsBillingCountrySg SubscriptionListParamsBillingCountry = "SG"
+	SubscriptionListParamsBillingCountrySx SubscriptionListParamsBillingCountry = "SX"
+	SubscriptionListParamsBillingCountrySk SubscriptionListParamsBillingCountry = "SK"
+	SubscriptionListParamsBillingCountrySi SubscriptionListParamsBillingCountry = "SI"
+	SubscriptionListParamsBillingCountrySb SubscriptionListParamsBillingCountry = "SB"
+	SubscriptionListParamsBillingCountrySo SubscriptionListParamsBillingCountry = "SO"
+	SubscriptionListParamsBillingCountryZa SubscriptionListParamsBillingCountry = "ZA"
+	SubscriptionListParamsBillingCountryGs SubscriptionListParamsBillingCountry = "GS"
+	SubscriptionListParamsBillingCountrySS SubscriptionListParamsBillingCountry = "SS"
+	SubscriptionListParamsBillingCountryEs SubscriptionListParamsBillingCountry = "ES"
+	SubscriptionListParamsBillingCountryLk SubscriptionListParamsBillingCountry = "LK"
+	SubscriptionListParamsBillingCountrySd SubscriptionListParamsBillingCountry = "SD"
+	SubscriptionListParamsBillingCountrySr SubscriptionListParamsBillingCountry = "SR"
+	SubscriptionListParamsBillingCountrySj SubscriptionListParamsBillingCountry = "SJ"
+	SubscriptionListParamsBillingCountrySz SubscriptionListParamsBillingCountry = "SZ"
+	SubscriptionListParamsBillingCountrySe SubscriptionListParamsBillingCountry = "SE"
+	SubscriptionListParamsBillingCountryCh SubscriptionListParamsBillingCountry = "CH"
+	SubscriptionListParamsBillingCountrySy SubscriptionListParamsBillingCountry = "SY"
+	SubscriptionListParamsBillingCountryTw SubscriptionListParamsBillingCountry = "TW"
+	SubscriptionListParamsBillingCountryTj SubscriptionListParamsBillingCountry = "TJ"
+	SubscriptionListParamsBillingCountryTz SubscriptionListParamsBillingCountry = "TZ"
+	SubscriptionListParamsBillingCountryTh SubscriptionListParamsBillingCountry = "TH"
+	SubscriptionListParamsBillingCountryTl SubscriptionListParamsBillingCountry = "TL"
+	SubscriptionListParamsBillingCountryTg SubscriptionListParamsBillingCountry = "TG"
+	SubscriptionListParamsBillingCountryTk SubscriptionListParamsBillingCountry = "TK"
+	SubscriptionListParamsBillingCountryTo SubscriptionListParamsBillingCountry = "TO"
+	SubscriptionListParamsBillingCountryTt SubscriptionListParamsBillingCountry = "TT"
+	SubscriptionListParamsBillingCountryTn SubscriptionListParamsBillingCountry = "TN"
+	SubscriptionListParamsBillingCountryTr SubscriptionListParamsBillingCountry = "TR"
+	SubscriptionListParamsBillingCountryTm SubscriptionListParamsBillingCountry = "TM"
+	SubscriptionListParamsBillingCountryTc SubscriptionListParamsBillingCountry = "TC"
+	SubscriptionListParamsBillingCountryTv SubscriptionListParamsBillingCountry = "TV"
+	SubscriptionListParamsBillingCountryUg SubscriptionListParamsBillingCountry = "UG"
+	SubscriptionListParamsBillingCountryUa SubscriptionListParamsBillingCountry = "UA"
+	SubscriptionListParamsBillingCountryAe SubscriptionListParamsBillingCountry = "AE"
+	SubscriptionListParamsBillingCountryGB SubscriptionListParamsBillingCountry = "GB"
+	SubscriptionListParamsBillingCountryUm SubscriptionListParamsBillingCountry = "UM"
+	SubscriptionListParamsBillingCountryUs SubscriptionListParamsBillingCountry = "US"
+	SubscriptionListParamsBillingCountryUy SubscriptionListParamsBillingCountry = "UY"
+	SubscriptionListParamsBillingCountryUz SubscriptionListParamsBillingCountry = "UZ"
+	SubscriptionListParamsBillingCountryVu SubscriptionListParamsBillingCountry = "VU"
+	SubscriptionListParamsBillingCountryVe SubscriptionListParamsBillingCountry = "VE"
+	SubscriptionListParamsBillingCountryVn SubscriptionListParamsBillingCountry = "VN"
+	SubscriptionListParamsBillingCountryVg SubscriptionListParamsBillingCountry = "VG"
+	SubscriptionListParamsBillingCountryVi SubscriptionListParamsBillingCountry = "VI"
+	SubscriptionListParamsBillingCountryWf SubscriptionListParamsBillingCountry = "WF"
+	SubscriptionListParamsBillingCountryEh SubscriptionListParamsBillingCountry = "EH"
+	SubscriptionListParamsBillingCountryYe SubscriptionListParamsBillingCountry = "YE"
+	SubscriptionListParamsBillingCountryZm SubscriptionListParamsBillingCountry = "ZM"
+	SubscriptionListParamsBillingCountryZw SubscriptionListParamsBillingCountry = "ZW"
+)
+
+func (r SubscriptionListParamsBillingCountry) IsKnown() bool {
+	switch r {
+	case SubscriptionListParamsBillingCountryAf, SubscriptionListParamsBillingCountryAx, SubscriptionListParamsBillingCountryAl, SubscriptionListParamsBillingCountryDz, SubscriptionListParamsBillingCountryAs, SubscriptionListParamsBillingCountryAd, SubscriptionListParamsBillingCountryAo, SubscriptionListParamsBillingCountryAI, SubscriptionListParamsBillingCountryAq, SubscriptionListParamsBillingCountryAg, SubscriptionListParamsBillingCountryAr, SubscriptionListParamsBillingCountryAm, SubscriptionListParamsBillingCountryAw, SubscriptionListParamsBillingCountryAu, SubscriptionListParamsBillingCountryAt, SubscriptionListParamsBillingCountryAz, SubscriptionListParamsBillingCountryBs, SubscriptionListParamsBillingCountryBh, SubscriptionListParamsBillingCountryBd, SubscriptionListParamsBillingCountryBb, SubscriptionListParamsBillingCountryBy, SubscriptionListParamsBillingCountryBe, SubscriptionListParamsBillingCountryBz, SubscriptionListParamsBillingCountryBj, SubscriptionListParamsBillingCountryBm, SubscriptionListParamsBillingCountryBt, SubscriptionListParamsBillingCountryBo, SubscriptionListParamsBillingCountryBq, SubscriptionListParamsBillingCountryBa, SubscriptionListParamsBillingCountryBw, SubscriptionListParamsBillingCountryBv, SubscriptionListParamsBillingCountryBr, SubscriptionListParamsBillingCountryIo, SubscriptionListParamsBillingCountryBn, SubscriptionListParamsBillingCountryBg, SubscriptionListParamsBillingCountryBf, SubscriptionListParamsBillingCountryBi, SubscriptionListParamsBillingCountryKh, SubscriptionListParamsBillingCountryCm, SubscriptionListParamsBillingCountryCa, SubscriptionListParamsBillingCountryCv, SubscriptionListParamsBillingCountryKy, SubscriptionListParamsBillingCountryCf, SubscriptionListParamsBillingCountryTd, SubscriptionListParamsBillingCountryCl, SubscriptionListParamsBillingCountryCn, SubscriptionListParamsBillingCountryCx, SubscriptionListParamsBillingCountryCc, SubscriptionListParamsBillingCountryCo, SubscriptionListParamsBillingCountryKm, SubscriptionListParamsBillingCountryCg, SubscriptionListParamsBillingCountryCd, SubscriptionListParamsBillingCountryCk, SubscriptionListParamsBillingCountryCr, SubscriptionListParamsBillingCountryCi, SubscriptionListParamsBillingCountryHr, SubscriptionListParamsBillingCountryCu, SubscriptionListParamsBillingCountryCw, SubscriptionListParamsBillingCountryCy, SubscriptionListParamsBillingCountryCz, SubscriptionListParamsBillingCountryDk, SubscriptionListParamsBillingCountryDj, SubscriptionListParamsBillingCountryDm, SubscriptionListParamsBillingCountryDo, SubscriptionListParamsBillingCountryEc, SubscriptionListParamsBillingCountryEg, SubscriptionListParamsBillingCountrySv, SubscriptionListParamsBillingCountryGq, SubscriptionListParamsBillingCountryEr, SubscriptionListParamsBillingCountryEe, SubscriptionListParamsBillingCountryEt, SubscriptionListParamsBillingCountryFk, SubscriptionListParamsBillingCountryFo, SubscriptionListParamsBillingCountryFj, SubscriptionListParamsBillingCountryFi, SubscriptionListParamsBillingCountryFr, SubscriptionListParamsBillingCountryGf, SubscriptionListParamsBillingCountryPf, SubscriptionListParamsBillingCountryTf, SubscriptionListParamsBillingCountryGa, SubscriptionListParamsBillingCountryGm, SubscriptionListParamsBillingCountryGe, SubscriptionListParamsBillingCountryDe, SubscriptionListParamsBillingCountryGh, SubscriptionListParamsBillingCountryGi, SubscriptionListParamsBillingCountryGr, SubscriptionListParamsBillingCountryGl, SubscriptionListParamsBillingCountryGd, SubscriptionListParamsBillingCountryGp, SubscriptionListParamsBillingCountryGu, SubscriptionListParamsBillingCountryGt, SubscriptionListParamsBillingCountryGg, SubscriptionListParamsBillingCountryGn, SubscriptionListParamsBillingCountryGw, SubscriptionListParamsBillingCountryGy, SubscriptionListParamsBillingCountryHt, SubscriptionListParamsBillingCountryHm, SubscriptionListParamsBillingCountryVa, SubscriptionListParamsBillingCountryHn, SubscriptionListParamsBillingCountryHk, SubscriptionListParamsBillingCountryHu, SubscriptionListParamsBillingCountryIs, SubscriptionListParamsBillingCountryIn, SubscriptionListParamsBillingCountryID, SubscriptionListParamsBillingCountryIr, SubscriptionListParamsBillingCountryIq, SubscriptionListParamsBillingCountryIe, SubscriptionListParamsBillingCountryIm, SubscriptionListParamsBillingCountryIl, SubscriptionListParamsBillingCountryIt, SubscriptionListParamsBillingCountryJm, SubscriptionListParamsBillingCountryJp, SubscriptionListParamsBillingCountryJe, SubscriptionListParamsBillingCountryJo, SubscriptionListParamsBillingCountryKz, SubscriptionListParamsBillingCountryKe, SubscriptionListParamsBillingCountryKi, SubscriptionListParamsBillingCountryKp, SubscriptionListParamsBillingCountryKr, SubscriptionListParamsBillingCountryKw, SubscriptionListParamsBillingCountryKg, SubscriptionListParamsBillingCountryLa, SubscriptionListParamsBillingCountryLv, SubscriptionListParamsBillingCountryLb, SubscriptionListParamsBillingCountryLs, SubscriptionListParamsBillingCountryLr, SubscriptionListParamsBillingCountryLy, SubscriptionListParamsBillingCountryLi, SubscriptionListParamsBillingCountryLt, SubscriptionListParamsBillingCountryLu, SubscriptionListParamsBillingCountryMo, SubscriptionListParamsBillingCountryMk, SubscriptionListParamsBillingCountryMg, SubscriptionListParamsBillingCountryMw, SubscriptionListParamsBillingCountryMy, SubscriptionListParamsBillingCountryMv, SubscriptionListParamsBillingCountryMl, SubscriptionListParamsBillingCountryMt, SubscriptionListParamsBillingCountryMh, SubscriptionListParamsBillingCountryMq, SubscriptionListParamsBillingCountryMr, SubscriptionListParamsBillingCountryMu, SubscriptionListParamsBillingCountryYt, SubscriptionListParamsBillingCountryMx, SubscriptionListParamsBillingCountryFm, SubscriptionListParamsBillingCountryMd, SubscriptionListParamsBillingCountryMc, SubscriptionListParamsBillingCountryMn, SubscriptionListParamsBillingCountryMe, SubscriptionListParamsBillingCountryMs, SubscriptionListParamsBillingCountryMa, SubscriptionListParamsBillingCountryMz, SubscriptionListParamsBillingCountryMm, SubscriptionListParamsBillingCountryNa, SubscriptionListParamsBillingCountryNr, SubscriptionListParamsBillingCountryNp, SubscriptionListParamsBillingCountryNl, SubscriptionListParamsBillingCountryNc, SubscriptionListParamsBillingCountryNz, SubscriptionListParamsBillingCountryNi, SubscriptionListParamsBillingCountryNe, SubscriptionListParamsBillingCountryNg, SubscriptionListParamsBillingCountryNu, SubscriptionListParamsBillingCountryNf, SubscriptionListParamsBillingCountryMp, SubscriptionListParamsBillingCountryNo, SubscriptionListParamsBillingCountryOm, SubscriptionListParamsBillingCountryPk, SubscriptionListParamsBillingCountryPw, SubscriptionListParamsBillingCountryPs, SubscriptionListParamsBillingCountryPa, SubscriptionListParamsBillingCountryPg, SubscriptionListParamsBillingCountryPy, SubscriptionListParamsBillingCountryPe, SubscriptionListParamsBillingCountryPh, SubscriptionListParamsBillingCountryPn, SubscriptionListParamsBillingCountryPl, SubscriptionListParamsBillingCountryPt, SubscriptionListParamsBillingCountryPr, SubscriptionListParamsBillingCountryQa, SubscriptionListParamsBillingCountryRe, SubscriptionListParamsBillingCountryRo, SubscriptionListParamsBillingCountryRu, SubscriptionListParamsBillingCountryRw, SubscriptionListParamsBillingCountryBl, SubscriptionListParamsBillingCountrySh, SubscriptionListParamsBillingCountryKn, SubscriptionListParamsBillingCountryLc, SubscriptionListParamsBillingCountryMf, SubscriptionListParamsBillingCountryPm, SubscriptionListParamsBillingCountryVc, SubscriptionListParamsBillingCountryWs, SubscriptionListParamsBillingCountrySm, SubscriptionListParamsBillingCountrySt, SubscriptionListParamsBillingCountrySa, SubscriptionListParamsBillingCountrySn, SubscriptionListParamsBillingCountryRs, SubscriptionListParamsBillingCountrySc, SubscriptionListParamsBillingCountrySl, SubscriptionListParamsBillingCountrySg, SubscriptionListParamsBillingCountrySx, SubscriptionListParamsBillingCountrySk, SubscriptionListParamsBillingCountrySi, SubscriptionListParamsBillingCountrySb, SubscriptionListParamsBillingCountrySo, SubscriptionListParamsBillingCountryZa, SubscriptionListParamsBillingCountryGs, SubscriptionListParamsBillingCountrySS, SubscriptionListParamsBillingCountryEs, SubscriptionListParamsBillingCountryLk, SubscriptionListParamsBillingCountrySd, SubscriptionListParamsBillingCountrySr, SubscriptionListParamsBillingCountrySj, SubscriptionListParamsBillingCountrySz, SubscriptionListParamsBillingCountrySe, SubscriptionListParamsBillingCountryCh, SubscriptionListParamsBillingCountrySy, SubscriptionListParamsBillingCountryTw, SubscriptionListParamsBillingCountryTj, SubscriptionListParamsBillingCountryTz, SubscriptionListParamsBillingCountryTh, SubscriptionListParamsBillingCountryTl, SubscriptionListParamsBillingCountryTg, SubscriptionListParamsBillingCountryTk, SubscriptionListParamsBillingCountryTo, SubscriptionListParamsBillingCountryTt, SubscriptionListParamsBillingCountryTn, SubscriptionListParamsBillingCountryTr, SubscriptionListParamsBillingCountryTm, SubscriptionListParamsBillingCountryTc, SubscriptionListParamsBillingCountryTv, SubscriptionListParamsBillingCountryUg, SubscriptionListParamsBillingCountryUa, SubscriptionListParamsBillingCountryAe, SubscriptionListParamsBillingCountryGB, SubscriptionListParamsBillingCountryUm, SubscriptionListParamsBillingCountryUs, SubscriptionListParamsBillingCountryUy, SubscriptionListParamsBillingCountryUz, SubscriptionListParamsBillingCountryVu, SubscriptionListParamsBillingCountryVe, SubscriptionListParamsBillingCountryVn, SubscriptionListParamsBillingCountryVg, SubscriptionListParamsBillingCountryVi, SubscriptionListParamsBillingCountryWf, SubscriptionListParamsBillingCountryEh, SubscriptionListParamsBillingCountryYe, SubscriptionListParamsBillingCountryZm, SubscriptionListParamsBillingCountryZw:
+		return true
+	}
+	return false
+}
+
+// Filter by currency
+type SubscriptionListParamsCurrency string
+
+const (
+	SubscriptionListParamsCurrencyAed SubscriptionListParamsCurrency = "AED"
+	SubscriptionListParamsCurrencyAll SubscriptionListParamsCurrency = "ALL"
+	SubscriptionListParamsCurrencyAmd SubscriptionListParamsCurrency = "AMD"
+	SubscriptionListParamsCurrencyAng SubscriptionListParamsCurrency = "ANG"
+	SubscriptionListParamsCurrencyAoa SubscriptionListParamsCurrency = "AOA"
+	SubscriptionListParamsCurrencyArs SubscriptionListParamsCurrency = "ARS"
+	SubscriptionListParamsCurrencyAud SubscriptionListParamsCurrency = "AUD"
+	SubscriptionListParamsCurrencyAwg SubscriptionListParamsCurrency = "AWG"
+	SubscriptionListParamsCurrencyAzn SubscriptionListParamsCurrency = "AZN"
+	SubscriptionListParamsCurrencyBam SubscriptionListParamsCurrency = "BAM"
+	SubscriptionListParamsCurrencyBbd SubscriptionListParamsCurrency = "BBD"
+	SubscriptionListParamsCurrencyBdt SubscriptionListParamsCurrency = "BDT"
+	SubscriptionListParamsCurrencyBgn SubscriptionListParamsCurrency = "BGN"
+	SubscriptionListParamsCurrencyBhd SubscriptionListParamsCurrency = "BHD"
+	SubscriptionListParamsCurrencyBif SubscriptionListParamsCurrency = "BIF"
+	SubscriptionListParamsCurrencyBmd SubscriptionListParamsCurrency = "BMD"
+	SubscriptionListParamsCurrencyBnd SubscriptionListParamsCurrency = "BND"
+	SubscriptionListParamsCurrencyBob SubscriptionListParamsCurrency = "BOB"
+	SubscriptionListParamsCurrencyBrl SubscriptionListParamsCurrency = "BRL"
+	SubscriptionListParamsCurrencyBsd SubscriptionListParamsCurrency = "BSD"
+	SubscriptionListParamsCurrencyBwp SubscriptionListParamsCurrency = "BWP"
+	SubscriptionListParamsCurrencyByn SubscriptionListParamsCurrency = "BYN"
+	SubscriptionListParamsCurrencyBzd SubscriptionListParamsCurrency = "BZD"
+	SubscriptionListParamsCurrencyCad SubscriptionListParamsCurrency = "CAD"
+	SubscriptionListParamsCurrencyChf SubscriptionListParamsCurrency = "CHF"
+	SubscriptionListParamsCurrencyClp SubscriptionListParamsCurrency = "CLP"
+	SubscriptionListParamsCurrencyCny SubscriptionListParamsCurrency = "CNY"
+	SubscriptionListParamsCurrencyCop SubscriptionListParamsCurrency = "COP"
+	SubscriptionListParamsCurrencyCrc SubscriptionListParamsCurrency = "CRC"
+	SubscriptionListParamsCurrencyCup SubscriptionListParamsCurrency = "CUP"
+	SubscriptionListParamsCurrencyCve SubscriptionListParamsCurrency = "CVE"
+	SubscriptionListParamsCurrencyCzk SubscriptionListParamsCurrency = "CZK"
+	SubscriptionListParamsCurrencyDjf SubscriptionListParamsCurrency = "DJF"
+	SubscriptionListParamsCurrencyDkk SubscriptionListParamsCurrency = "DKK"
+	SubscriptionListParamsCurrencyDop SubscriptionListParamsCurrency = "DOP"
+	SubscriptionListParamsCurrencyDzd SubscriptionListParamsCurrency = "DZD"
+	SubscriptionListParamsCurrencyEgp SubscriptionListParamsCurrency = "EGP"
+	SubscriptionListParamsCurrencyEtb SubscriptionListParamsCurrency = "ETB"
+	SubscriptionListParamsCurrencyEur SubscriptionListParamsCurrency = "EUR"
+	SubscriptionListParamsCurrencyFjd SubscriptionListParamsCurrency = "FJD"
+	SubscriptionListParamsCurrencyFkp SubscriptionListParamsCurrency = "FKP"
+	SubscriptionListParamsCurrencyGbp SubscriptionListParamsCurrency = "GBP"
+	SubscriptionListParamsCurrencyGel SubscriptionListParamsCurrency = "GEL"
+	SubscriptionListParamsCurrencyGhs SubscriptionListParamsCurrency = "GHS"
+	SubscriptionListParamsCurrencyGip SubscriptionListParamsCurrency = "GIP"
+	SubscriptionListParamsCurrencyGmd SubscriptionListParamsCurrency = "GMD"
+	SubscriptionListParamsCurrencyGnf SubscriptionListParamsCurrency = "GNF"
+	SubscriptionListParamsCurrencyGtq SubscriptionListParamsCurrency = "GTQ"
+	SubscriptionListParamsCurrencyGyd SubscriptionListParamsCurrency = "GYD"
+	SubscriptionListParamsCurrencyHkd SubscriptionListParamsCurrency = "HKD"
+	SubscriptionListParamsCurrencyHnl SubscriptionListParamsCurrency = "HNL"
+	SubscriptionListParamsCurrencyHrk SubscriptionListParamsCurrency = "HRK"
+	SubscriptionListParamsCurrencyHtg SubscriptionListParamsCurrency = "HTG"
+	SubscriptionListParamsCurrencyHuf SubscriptionListParamsCurrency = "HUF"
+	SubscriptionListParamsCurrencyIdr SubscriptionListParamsCurrency = "IDR"
+	SubscriptionListParamsCurrencyIls SubscriptionListParamsCurrency = "ILS"
+	SubscriptionListParamsCurrencyInr SubscriptionListParamsCurrency = "INR"
+	SubscriptionListParamsCurrencyIqd SubscriptionListParamsCurrency = "IQD"
+	SubscriptionListParamsCurrencyJmd SubscriptionListParamsCurrency = "JMD"
+	SubscriptionListParamsCurrencyJod SubscriptionListParamsCurrency = "JOD"
+	SubscriptionListParamsCurrencyJpy SubscriptionListParamsCurrency = "JPY"
+	SubscriptionListParamsCurrencyKes SubscriptionListParamsCurrency = "KES"
+	SubscriptionListParamsCurrencyKgs SubscriptionListParamsCurrency = "KGS"
+	SubscriptionListParamsCurrencyKhr SubscriptionListParamsCurrency = "KHR"
+	SubscriptionListParamsCurrencyKmf SubscriptionListParamsCurrency = "KMF"
+	SubscriptionListParamsCurrencyKrw SubscriptionListParamsCurrency = "KRW"
+	SubscriptionListParamsCurrencyKwd SubscriptionListParamsCurrency = "KWD"
+	SubscriptionListParamsCurrencyKyd SubscriptionListParamsCurrency = "KYD"
+	SubscriptionListParamsCurrencyKzt SubscriptionListParamsCurrency = "KZT"
+	SubscriptionListParamsCurrencyLak SubscriptionListParamsCurrency = "LAK"
+	SubscriptionListParamsCurrencyLbp SubscriptionListParamsCurrency = "LBP"
+	SubscriptionListParamsCurrencyLkr SubscriptionListParamsCurrency = "LKR"
+	SubscriptionListParamsCurrencyLrd SubscriptionListParamsCurrency = "LRD"
+	SubscriptionListParamsCurrencyLsl SubscriptionListParamsCurrency = "LSL"
+	SubscriptionListParamsCurrencyLyd SubscriptionListParamsCurrency = "LYD"
+	SubscriptionListParamsCurrencyMad SubscriptionListParamsCurrency = "MAD"
+	SubscriptionListParamsCurrencyMdl SubscriptionListParamsCurrency = "MDL"
+	SubscriptionListParamsCurrencyMga SubscriptionListParamsCurrency = "MGA"
+	SubscriptionListParamsCurrencyMkd SubscriptionListParamsCurrency = "MKD"
+	SubscriptionListParamsCurrencyMmk SubscriptionListParamsCurrency = "MMK"
+	SubscriptionListParamsCurrencyMnt SubscriptionListParamsCurrency = "MNT"
+	SubscriptionListParamsCurrencyMop SubscriptionListParamsCurrency = "MOP"
+	SubscriptionListParamsCurrencyMru SubscriptionListParamsCurrency = "MRU"
+	SubscriptionListParamsCurrencyMur SubscriptionListParamsCurrency = "MUR"
+	SubscriptionListParamsCurrencyMvr SubscriptionListParamsCurrency = "MVR"
+	SubscriptionListParamsCurrencyMwk SubscriptionListParamsCurrency = "MWK"
+	SubscriptionListParamsCurrencyMxn SubscriptionListParamsCurrency = "MXN"
+	SubscriptionListParamsCurrencyMyr SubscriptionListParamsCurrency = "MYR"
+	SubscriptionListParamsCurrencyMzn SubscriptionListParamsCurrency = "MZN"
+	SubscriptionListParamsCurrencyNad SubscriptionListParamsCurrency = "NAD"
+	SubscriptionListParamsCurrencyNgn SubscriptionListParamsCurrency = "NGN"
+	SubscriptionListParamsCurrencyNio SubscriptionListParamsCurrency = "NIO"
+	SubscriptionListParamsCurrencyNok SubscriptionListParamsCurrency = "NOK"
+	SubscriptionListParamsCurrencyNpr SubscriptionListParamsCurrency = "NPR"
+	SubscriptionListParamsCurrencyNzd SubscriptionListParamsCurrency = "NZD"
+	SubscriptionListParamsCurrencyOmr SubscriptionListParamsCurrency = "OMR"
+	SubscriptionListParamsCurrencyPab SubscriptionListParamsCurrency = "PAB"
+	SubscriptionListParamsCurrencyPen SubscriptionListParamsCurrency = "PEN"
+	SubscriptionListParamsCurrencyPgk SubscriptionListParamsCurrency = "PGK"
+	SubscriptionListParamsCurrencyPhp SubscriptionListParamsCurrency = "PHP"
+	SubscriptionListParamsCurrencyPkr SubscriptionListParamsCurrency = "PKR"
+	SubscriptionListParamsCurrencyPln SubscriptionListParamsCurrency = "PLN"
+	SubscriptionListParamsCurrencyPyg SubscriptionListParamsCurrency = "PYG"
+	SubscriptionListParamsCurrencyQar SubscriptionListParamsCurrency = "QAR"
+	SubscriptionListParamsCurrencyRon SubscriptionListParamsCurrency = "RON"
+	SubscriptionListParamsCurrencyRsd SubscriptionListParamsCurrency = "RSD"
+	SubscriptionListParamsCurrencyRub SubscriptionListParamsCurrency = "RUB"
+	SubscriptionListParamsCurrencyRwf SubscriptionListParamsCurrency = "RWF"
+	SubscriptionListParamsCurrencySar SubscriptionListParamsCurrency = "SAR"
+	SubscriptionListParamsCurrencySbd SubscriptionListParamsCurrency = "SBD"
+	SubscriptionListParamsCurrencyScr SubscriptionListParamsCurrency = "SCR"
+	SubscriptionListParamsCurrencySek SubscriptionListParamsCurrency = "SEK"
+	SubscriptionListParamsCurrencySgd SubscriptionListParamsCurrency = "SGD"
+	SubscriptionListParamsCurrencyShp SubscriptionListParamsCurrency = "SHP"
+	SubscriptionListParamsCurrencySle SubscriptionListParamsCurrency = "SLE"
+	SubscriptionListParamsCurrencySll SubscriptionListParamsCurrency = "SLL"
+	SubscriptionListParamsCurrencySos SubscriptionListParamsCurrency = "SOS"
+	SubscriptionListParamsCurrencySrd SubscriptionListParamsCurrency = "SRD"
+	SubscriptionListParamsCurrencySsp SubscriptionListParamsCurrency = "SSP"
+	SubscriptionListParamsCurrencyStn SubscriptionListParamsCurrency = "STN"
+	SubscriptionListParamsCurrencySvc SubscriptionListParamsCurrency = "SVC"
+	SubscriptionListParamsCurrencySzl SubscriptionListParamsCurrency = "SZL"
+	SubscriptionListParamsCurrencyThb SubscriptionListParamsCurrency = "THB"
+	SubscriptionListParamsCurrencyTnd SubscriptionListParamsCurrency = "TND"
+	SubscriptionListParamsCurrencyTop SubscriptionListParamsCurrency = "TOP"
+	SubscriptionListParamsCurrencyTry SubscriptionListParamsCurrency = "TRY"
+	SubscriptionListParamsCurrencyTtd SubscriptionListParamsCurrency = "TTD"
+	SubscriptionListParamsCurrencyTwd SubscriptionListParamsCurrency = "TWD"
+	SubscriptionListParamsCurrencyTzs SubscriptionListParamsCurrency = "TZS"
+	SubscriptionListParamsCurrencyUah SubscriptionListParamsCurrency = "UAH"
+	SubscriptionListParamsCurrencyUgx SubscriptionListParamsCurrency = "UGX"
+	SubscriptionListParamsCurrencyUsd SubscriptionListParamsCurrency = "USD"
+	SubscriptionListParamsCurrencyUyu SubscriptionListParamsCurrency = "UYU"
+	SubscriptionListParamsCurrencyUzs SubscriptionListParamsCurrency = "UZS"
+	SubscriptionListParamsCurrencyVes SubscriptionListParamsCurrency = "VES"
+	SubscriptionListParamsCurrencyVnd SubscriptionListParamsCurrency = "VND"
+	SubscriptionListParamsCurrencyVuv SubscriptionListParamsCurrency = "VUV"
+	SubscriptionListParamsCurrencyWst SubscriptionListParamsCurrency = "WST"
+	SubscriptionListParamsCurrencyXaf SubscriptionListParamsCurrency = "XAF"
+	SubscriptionListParamsCurrencyXcd SubscriptionListParamsCurrency = "XCD"
+	SubscriptionListParamsCurrencyXof SubscriptionListParamsCurrency = "XOF"
+	SubscriptionListParamsCurrencyXpf SubscriptionListParamsCurrency = "XPF"
+	SubscriptionListParamsCurrencyYer SubscriptionListParamsCurrency = "YER"
+	SubscriptionListParamsCurrencyZar SubscriptionListParamsCurrency = "ZAR"
+	SubscriptionListParamsCurrencyZmw SubscriptionListParamsCurrency = "ZMW"
+)
+
+func (r SubscriptionListParamsCurrency) IsKnown() bool {
+	switch r {
+	case SubscriptionListParamsCurrencyAed, SubscriptionListParamsCurrencyAll, SubscriptionListParamsCurrencyAmd, SubscriptionListParamsCurrencyAng, SubscriptionListParamsCurrencyAoa, SubscriptionListParamsCurrencyArs, SubscriptionListParamsCurrencyAud, SubscriptionListParamsCurrencyAwg, SubscriptionListParamsCurrencyAzn, SubscriptionListParamsCurrencyBam, SubscriptionListParamsCurrencyBbd, SubscriptionListParamsCurrencyBdt, SubscriptionListParamsCurrencyBgn, SubscriptionListParamsCurrencyBhd, SubscriptionListParamsCurrencyBif, SubscriptionListParamsCurrencyBmd, SubscriptionListParamsCurrencyBnd, SubscriptionListParamsCurrencyBob, SubscriptionListParamsCurrencyBrl, SubscriptionListParamsCurrencyBsd, SubscriptionListParamsCurrencyBwp, SubscriptionListParamsCurrencyByn, SubscriptionListParamsCurrencyBzd, SubscriptionListParamsCurrencyCad, SubscriptionListParamsCurrencyChf, SubscriptionListParamsCurrencyClp, SubscriptionListParamsCurrencyCny, SubscriptionListParamsCurrencyCop, SubscriptionListParamsCurrencyCrc, SubscriptionListParamsCurrencyCup, SubscriptionListParamsCurrencyCve, SubscriptionListParamsCurrencyCzk, SubscriptionListParamsCurrencyDjf, SubscriptionListParamsCurrencyDkk, SubscriptionListParamsCurrencyDop, SubscriptionListParamsCurrencyDzd, SubscriptionListParamsCurrencyEgp, SubscriptionListParamsCurrencyEtb, SubscriptionListParamsCurrencyEur, SubscriptionListParamsCurrencyFjd, SubscriptionListParamsCurrencyFkp, SubscriptionListParamsCurrencyGbp, SubscriptionListParamsCurrencyGel, SubscriptionListParamsCurrencyGhs, SubscriptionListParamsCurrencyGip, SubscriptionListParamsCurrencyGmd, SubscriptionListParamsCurrencyGnf, SubscriptionListParamsCurrencyGtq, SubscriptionListParamsCurrencyGyd, SubscriptionListParamsCurrencyHkd, SubscriptionListParamsCurrencyHnl, SubscriptionListParamsCurrencyHrk, SubscriptionListParamsCurrencyHtg, SubscriptionListParamsCurrencyHuf, SubscriptionListParamsCurrencyIdr, SubscriptionListParamsCurrencyIls, SubscriptionListParamsCurrencyInr, SubscriptionListParamsCurrencyIqd, SubscriptionListParamsCurrencyJmd, SubscriptionListParamsCurrencyJod, SubscriptionListParamsCurrencyJpy, SubscriptionListParamsCurrencyKes, SubscriptionListParamsCurrencyKgs, SubscriptionListParamsCurrencyKhr, SubscriptionListParamsCurrencyKmf, SubscriptionListParamsCurrencyKrw, SubscriptionListParamsCurrencyKwd, SubscriptionListParamsCurrencyKyd, SubscriptionListParamsCurrencyKzt, SubscriptionListParamsCurrencyLak, SubscriptionListParamsCurrencyLbp, SubscriptionListParamsCurrencyLkr, SubscriptionListParamsCurrencyLrd, SubscriptionListParamsCurrencyLsl, SubscriptionListParamsCurrencyLyd, SubscriptionListParamsCurrencyMad, SubscriptionListParamsCurrencyMdl, SubscriptionListParamsCurrencyMga, SubscriptionListParamsCurrencyMkd, SubscriptionListParamsCurrencyMmk, SubscriptionListParamsCurrencyMnt, SubscriptionListParamsCurrencyMop, SubscriptionListParamsCurrencyMru, SubscriptionListParamsCurrencyMur, SubscriptionListParamsCurrencyMvr, SubscriptionListParamsCurrencyMwk, SubscriptionListParamsCurrencyMxn, SubscriptionListParamsCurrencyMyr, SubscriptionListParamsCurrencyMzn, SubscriptionListParamsCurrencyNad, SubscriptionListParamsCurrencyNgn, SubscriptionListParamsCurrencyNio, SubscriptionListParamsCurrencyNok, SubscriptionListParamsCurrencyNpr, SubscriptionListParamsCurrencyNzd, SubscriptionListParamsCurrencyOmr, SubscriptionListParamsCurrencyPab, SubscriptionListParamsCurrencyPen, SubscriptionListParamsCurrencyPgk, SubscriptionListParamsCurrencyPhp, SubscriptionListParamsCurrencyPkr, SubscriptionListParamsCurrencyPln, SubscriptionListParamsCurrencyPyg, SubscriptionListParamsCurrencyQar, SubscriptionListParamsCurrencyRon, SubscriptionListParamsCurrencyRsd, SubscriptionListParamsCurrencyRub, SubscriptionListParamsCurrencyRwf, SubscriptionListParamsCurrencySar, SubscriptionListParamsCurrencySbd, SubscriptionListParamsCurrencyScr, SubscriptionListParamsCurrencySek, SubscriptionListParamsCurrencySgd, SubscriptionListParamsCurrencyShp, SubscriptionListParamsCurrencySle, SubscriptionListParamsCurrencySll, SubscriptionListParamsCurrencySos, SubscriptionListParamsCurrencySrd, SubscriptionListParamsCurrencySsp, SubscriptionListParamsCurrencyStn, SubscriptionListParamsCurrencySvc, SubscriptionListParamsCurrencySzl, SubscriptionListParamsCurrencyThb, SubscriptionListParamsCurrencyTnd, SubscriptionListParamsCurrencyTop, SubscriptionListParamsCurrencyTry, SubscriptionListParamsCurrencyTtd, SubscriptionListParamsCurrencyTwd, SubscriptionListParamsCurrencyTzs, SubscriptionListParamsCurrencyUah, SubscriptionListParamsCurrencyUgx, SubscriptionListParamsCurrencyUsd, SubscriptionListParamsCurrencyUyu, SubscriptionListParamsCurrencyUzs, SubscriptionListParamsCurrencyVes, SubscriptionListParamsCurrencyVnd, SubscriptionListParamsCurrencyVuv, SubscriptionListParamsCurrencyWst, SubscriptionListParamsCurrencyXaf, SubscriptionListParamsCurrencyXcd, SubscriptionListParamsCurrencyXof, SubscriptionListParamsCurrencyXpf, SubscriptionListParamsCurrencyYer, SubscriptionListParamsCurrencyZar, SubscriptionListParamsCurrencyZmw:
+		return true
+	}
+	return false
+}
+
+// Unit of a duration count (e.g. license-key validity period).
+type SubscriptionListParamsPaymentFrequencyInterval string
+
+const (
+	SubscriptionListParamsPaymentFrequencyIntervalDay   SubscriptionListParamsPaymentFrequencyInterval = "Day"
+	SubscriptionListParamsPaymentFrequencyIntervalWeek  SubscriptionListParamsPaymentFrequencyInterval = "Week"
+	SubscriptionListParamsPaymentFrequencyIntervalMonth SubscriptionListParamsPaymentFrequencyInterval = "Month"
+	SubscriptionListParamsPaymentFrequencyIntervalYear  SubscriptionListParamsPaymentFrequencyInterval = "Year"
+)
+
+func (r SubscriptionListParamsPaymentFrequencyInterval) IsKnown() bool {
+	switch r {
+	case SubscriptionListParamsPaymentFrequencyIntervalDay, SubscriptionListParamsPaymentFrequencyIntervalWeek, SubscriptionListParamsPaymentFrequencyIntervalMonth, SubscriptionListParamsPaymentFrequencyIntervalYear:
+		return true
+	}
+	return false
+}
+
+// The field that sets the order of the list. The default is `created_at`. `amount`
+// compares `recurring_pre_tax_amount`, and it needs a `currency` filter.
+// Subscriptions with the same value are in `created_at` order, then in
+// `subscription_id` order. These orders also follow `sort_order`.
+type SubscriptionListParamsSortBy string
+
+const (
+	SubscriptionListParamsSortByCreatedAt       SubscriptionListParamsSortBy = "created_at"
+	SubscriptionListParamsSortByNextBillingDate SubscriptionListParamsSortBy = "next_billing_date"
+	SubscriptionListParamsSortByAmount          SubscriptionListParamsSortBy = "amount"
+)
+
+func (r SubscriptionListParamsSortBy) IsKnown() bool {
+	switch r {
+	case SubscriptionListParamsSortByCreatedAt, SubscriptionListParamsSortByNextBillingDate, SubscriptionListParamsSortByAmount:
+		return true
+	}
+	return false
+}
+
+// The direction of the sort. The default is `desc`.
+type SubscriptionListParamsSortOrder string
+
+const (
+	SubscriptionListParamsSortOrderAsc  SubscriptionListParamsSortOrder = "asc"
+	SubscriptionListParamsSortOrderDesc SubscriptionListParamsSortOrder = "desc"
+)
+
+func (r SubscriptionListParamsSortOrder) IsKnown() bool {
+	switch r {
+	case SubscriptionListParamsSortOrderAsc, SubscriptionListParamsSortOrderDesc:
+		return true
+	}
+	return false
 }
 
 // Filter by status
