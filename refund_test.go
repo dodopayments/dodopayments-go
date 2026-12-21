@@ -84,12 +84,20 @@ func TestRefundListWithOptionalParams(t *testing.T) {
 		option.WithBearerToken("My Bearer Token"),
 	)
 	_, err := client.Refunds.List(context.TODO(), dodopayments.RefundListParams{
+		AmountGte:      dodopayments.F(int64(0)),
+		AmountLte:      dodopayments.F(int64(0)),
+		BillingCountry: dodopayments.F([]dodopayments.RefundListParamsBillingCountry{dodopayments.RefundListParamsBillingCountryAf}),
 		CreatedAtGte:   dodopayments.F(time.Now()),
 		CreatedAtLte:   dodopayments.F(time.Now()),
+		Currency:       dodopayments.F(dodopayments.RefundListParamsCurrencyAed),
 		CustomerID:     dodopayments.F("customer_id"),
 		PageNumber:     dodopayments.F(int64(0)),
 		PageSize:       dodopayments.F(int64(0)),
+		Q:              dodopayments.F("q"),
+		SortBy:         dodopayments.F(dodopayments.RefundListParamsSortByCreatedAt),
+		SortOrder:      dodopayments.F(dodopayments.RefundListParamsSortOrderAsc),
 		Status:         dodopayments.F(dodopayments.RefundListParamsStatusSucceeded),
+		Statuses:       dodopayments.F([]dodopayments.RefundStatus{dodopayments.RefundStatusSucceeded}),
 		SubscriptionID: dodopayments.F("subscription_id"),
 	})
 	if err != nil {
