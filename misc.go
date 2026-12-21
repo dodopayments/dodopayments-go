@@ -471,6 +471,31 @@ func (r Currency) IsKnown() bool {
 	return false
 }
 
+// A fee that Dodo takes, net of its reversals.
+type FeeAmount struct {
+	// The fee in the smallest unit of `currency`, for example cents for USD.
+	Amount int64 `json:"amount" api:"required"`
+	// The currency of the fee.
+	Currency Currency      `json:"currency" api:"required"`
+	JSON     feeAmountJSON `json:"-"`
+}
+
+// feeAmountJSON contains the JSON metadata for the struct [FeeAmount]
+type feeAmountJSON struct {
+	Amount      apijson.Field
+	Currency    apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *FeeAmount) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r feeAmountJSON) RawJSON() string {
+	return r.raw
+}
+
 // A locale that the checkout and the customer portal can show.
 //
 // The codes are a copy of the checkout locales. `GET /locales` lists them.

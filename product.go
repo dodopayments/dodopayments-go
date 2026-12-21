@@ -212,6 +212,13 @@ type AttachCreditEntitlementParam struct {
 	Currency param.Field[Currency] `json:"currency"`
 	// Number of days after which credits expire
 	ExpiresAfterDays param.Field[int64] `json:"expires_after_days"`
+	// When true, the unused subscription credits expire at the next renewal or plan
+	// change, in the same step that grants the new credits. Do not set it with
+	// `expires_after_days`. Only for a subscription product. With `trial_credits`,
+	// `trial_credits_expire_after_trial` must be true. A subscription copies this
+	// value when it starts. When the subscription ends, the unused credits of its last
+	// allocation stay.
+	ExpiresAtRenewal param.Field[bool] `json:"expires_at_renewal"`
 	// Balance threshold percentage for low balance notifications (0-100)
 	LowBalanceThresholdPercent param.Field[int64] `json:"low_balance_threshold_percent"`
 	// Maximum number of rollover cycles allowed
@@ -287,6 +294,9 @@ type CreditEntitlementMappingResponse struct {
 	CreditEntitlementUnit string `json:"credit_entitlement_unit" api:"required"`
 	// Number of credits granted
 	CreditsAmount string `json:"credits_amount" api:"required"`
+	// Whether the unused subscription credits expire at the next renewal or plan
+	// change
+	ExpiresAtRenewal bool `json:"expires_at_renewal" api:"required"`
 	// Controls how overage is handled at billing cycle end.
 	OverageBehavior CbbOverageBehavior `json:"overage_behavior" api:"required"`
 	// Whether overage is enabled
@@ -329,6 +339,7 @@ type creditEntitlementMappingResponseJSON struct {
 	CreditEntitlementName        apijson.Field
 	CreditEntitlementUnit        apijson.Field
 	CreditsAmount                apijson.Field
+	ExpiresAtRenewal             apijson.Field
 	OverageBehavior              apijson.Field
 	OverageEnabled               apijson.Field
 	ProrationBehavior            apijson.Field

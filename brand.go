@@ -197,8 +197,12 @@ type BrandListResponseWebsiteDomain struct {
 	// The brand of the domain. The business id is the primary brand.
 	BrandID string `json:"brand_id" api:"required"`
 	// True when the merchant can send an appeal now. A domain gets one appeal.
-	CanAppeal bool      `json:"can_appeal" api:"required"`
-	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
+	CanAppeal bool `json:"can_appeal" api:"required"`
+	// True when the reviewer lets the merchant change this on hold or failed domain
+	// and submit it again. The merchant deletes it and adds the changed domain, which
+	// gets a new review.
+	CanResubmit bool      `json:"can_resubmit" api:"required"`
+	CreatedAt   time.Time `json:"created_at" api:"required" format:"date-time"`
 	// The normalized name, for example `cakecoco.com`.
 	DomainName string `json:"domain_name" api:"required"`
 	// True when a shared host, for example `vercel.app`, gives the domain. The
@@ -223,6 +227,7 @@ type brandListResponseWebsiteDomainJSON struct {
 	AppealAllowed   apijson.Field
 	BrandID         apijson.Field
 	CanAppeal       apijson.Field
+	CanResubmit     apijson.Field
 	CreatedAt       apijson.Field
 	DomainName      apijson.Field
 	SharedHost      apijson.Field
