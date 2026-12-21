@@ -621,6 +621,12 @@ type Payment struct {
 	// Summary of the refund status for this payment. None if no succeeded refunds
 	// exist.
 	RefundStatus PaymentRefundStatus `json:"refund_status" api:"nullable"`
+	// Dodo's fees for this payment, less any fee credit, in `settlement_currency`. It
+	// is null until the fees are posted. Normally they are posted when the payment
+	// succeeds. For IC++ pricing, it is null until the processor settles the payment.
+	// It is also null when a fee row is in another currency, for example the USD BYOP
+	// fee of a payment that settles in another currency.
+	SettlementFee int64 `json:"settlement_fee" api:"nullable"`
 	// This represents the portion of settlement_amount that corresponds to taxes
 	// collected. Especially relevant for adaptive pricing where the tax component must
 	// be tracked separately in your Dodo balance.
@@ -699,6 +705,7 @@ type paymentJSON struct {
 	PaymentMethodType        apijson.Field
 	ProductCart              apijson.Field
 	RefundStatus             apijson.Field
+	SettlementFee            apijson.Field
 	SettlementTax            apijson.Field
 	Status                   apijson.Field
 	SubscriptionID           apijson.Field
@@ -1093,6 +1100,8 @@ func (r paymentNewResponseJSON) RawJSON() string {
 }
 
 type PaymentListResponse struct {
+	// The country of the billing address of the payment.
+	BillingCountry           CountryCode            `json:"billing_country" api:"required"`
 	BrandID                  string                 `json:"brand_id" api:"required"`
 	CreatedAt                time.Time              `json:"created_at" api:"required" format:"date-time"`
 	Currency                 Currency               `json:"currency" api:"required"`
@@ -1187,6 +1196,7 @@ type PaymentListResponse struct {
 // paymentListResponseJSON contains the JSON metadata for the struct
 // [PaymentListResponse]
 type paymentListResponseJSON struct {
+	BillingCountry           apijson.Field
 	BrandID                  apijson.Field
 	CreatedAt                apijson.Field
 	Currency                 apijson.Field
@@ -1372,8 +1382,14 @@ func (r PaymentNewParams) MarshalJSON() (data []byte, err error) {
 }
 
 type PaymentListParams struct {
+	// Filter by the billing country. Each payment in the list has one of these
+	// countries.
+	BillingCountry param.Field[[]PaymentListParamsBillingCountry] `query:"billing_country"`
 	// filter by Brand id
 	BrandID param.Field[string] `query:"brand_id"`
+	// Filter by the card network, for example `Visa` or `Mastercard`. The filter
+	// ignores the case of letters. Each payment in the list has one of these networks.
+	CardNetwork param.Field[[]string] `query:"card_network"`
 	// Get events after this created time
 	CreatedAtGte param.Field[time.Time] `query:"created_at_gte" format:"date-time"`
 	// Get events created before this time
@@ -1382,13 +1398,25 @@ type PaymentListParams struct {
 	Currency param.Field[PaymentListParamsCurrency] `query:"currency"`
 	// Filter by customer id
 	CustomerID param.Field[string] `query:"customer_id"`
+	// With `true`, the list has only the payments with a minimum of one dispute. With
+	// `false`, the list has only the payments with no dispute.
+	HasDispute param.Field[bool] `query:"has_dispute"`
+	// With `true`, the list has only the payments with a minimum of one succeeded
+	// refund. With `false`, the list has only the payments with no succeeded refund.
+	HasRefund param.Field[bool] `query:"has_refund"`
 	// Page number default is 0. Capped to bound OFFSET-based deep pagination, which
 	// forces Postgres to scan and discard every preceding row.
 	PageNumber param.Field[int64] `query:"page_number"`
 	// Page size default is 10 max is 100
 	PageSize param.Field[int64] `query:"page_size"`
+	// Filter by the payment method type, for example `credit`, `apple_pay` or
+	// `upi_collect`. Each payment in the list has one of these types.
+	PaymentMethodType param.Field[[]string] `query:"payment_method_type"`
 	// Filter by product id
 	ProductID param.Field[string] `query:"product_id"`
+	// Find the payments that contain this text in the payment id, the metadata, or the
+	// id, name or email of the customer. The text has 3 to 100 characters.
+	Q param.Field[string] `query:"q"`
 	// The field that sets the order of the list. The default is `created_at`. With no
 	// `currency` filter, `amount` compares the stored USD equivalent of each payment,
 	// at the exchange rate on the payment date. Thus two payments in one currency can
@@ -1402,8 +1430,17 @@ type PaymentListParams struct {
 	SortOrder param.Field[PaymentListParamsSortOrder] `query:"sort_order"`
 	// Filter by status
 	Status param.Field[PaymentListParamsStatus] `query:"status"`
+	// Filter by more than one status. Each payment in the list has one of these
+	// statuses. With `status`, each payment must also have that status.
+	Statuses param.Field[[]PaymentListParamsStatus] `query:"statuses"`
 	// Filter by subscription id
 	SubscriptionID param.Field[string] `query:"subscription_id"`
+	// Get the payments with a `total_amount` that is equal to or more than this value,
+	// in the smallest unit of the payment currency.
+	TotalAmountGte param.Field[int64] `query:"total_amount_gte"`
+	// Get the payments with a `total_amount` that is equal to or less than this value,
+	// in the smallest unit of the payment currency.
+	TotalAmountLte param.Field[int64] `query:"total_amount_lte"`
 }
 
 // URLQuery serializes [PaymentListParams]'s query parameters as `url.Values`.
@@ -1412,6 +1449,269 @@ func (r PaymentListParams) URLQuery() (v url.Values) {
 		ArrayFormat:  apiquery.ArrayQueryFormatRepeat,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
+}
+
+// ISO country code alpha2 variant
+type PaymentListParamsBillingCountry string
+
+const (
+	PaymentListParamsBillingCountryAf PaymentListParamsBillingCountry = "AF"
+	PaymentListParamsBillingCountryAx PaymentListParamsBillingCountry = "AX"
+	PaymentListParamsBillingCountryAl PaymentListParamsBillingCountry = "AL"
+	PaymentListParamsBillingCountryDz PaymentListParamsBillingCountry = "DZ"
+	PaymentListParamsBillingCountryAs PaymentListParamsBillingCountry = "AS"
+	PaymentListParamsBillingCountryAd PaymentListParamsBillingCountry = "AD"
+	PaymentListParamsBillingCountryAo PaymentListParamsBillingCountry = "AO"
+	PaymentListParamsBillingCountryAI PaymentListParamsBillingCountry = "AI"
+	PaymentListParamsBillingCountryAq PaymentListParamsBillingCountry = "AQ"
+	PaymentListParamsBillingCountryAg PaymentListParamsBillingCountry = "AG"
+	PaymentListParamsBillingCountryAr PaymentListParamsBillingCountry = "AR"
+	PaymentListParamsBillingCountryAm PaymentListParamsBillingCountry = "AM"
+	PaymentListParamsBillingCountryAw PaymentListParamsBillingCountry = "AW"
+	PaymentListParamsBillingCountryAu PaymentListParamsBillingCountry = "AU"
+	PaymentListParamsBillingCountryAt PaymentListParamsBillingCountry = "AT"
+	PaymentListParamsBillingCountryAz PaymentListParamsBillingCountry = "AZ"
+	PaymentListParamsBillingCountryBs PaymentListParamsBillingCountry = "BS"
+	PaymentListParamsBillingCountryBh PaymentListParamsBillingCountry = "BH"
+	PaymentListParamsBillingCountryBd PaymentListParamsBillingCountry = "BD"
+	PaymentListParamsBillingCountryBb PaymentListParamsBillingCountry = "BB"
+	PaymentListParamsBillingCountryBy PaymentListParamsBillingCountry = "BY"
+	PaymentListParamsBillingCountryBe PaymentListParamsBillingCountry = "BE"
+	PaymentListParamsBillingCountryBz PaymentListParamsBillingCountry = "BZ"
+	PaymentListParamsBillingCountryBj PaymentListParamsBillingCountry = "BJ"
+	PaymentListParamsBillingCountryBm PaymentListParamsBillingCountry = "BM"
+	PaymentListParamsBillingCountryBt PaymentListParamsBillingCountry = "BT"
+	PaymentListParamsBillingCountryBo PaymentListParamsBillingCountry = "BO"
+	PaymentListParamsBillingCountryBq PaymentListParamsBillingCountry = "BQ"
+	PaymentListParamsBillingCountryBa PaymentListParamsBillingCountry = "BA"
+	PaymentListParamsBillingCountryBw PaymentListParamsBillingCountry = "BW"
+	PaymentListParamsBillingCountryBv PaymentListParamsBillingCountry = "BV"
+	PaymentListParamsBillingCountryBr PaymentListParamsBillingCountry = "BR"
+	PaymentListParamsBillingCountryIo PaymentListParamsBillingCountry = "IO"
+	PaymentListParamsBillingCountryBn PaymentListParamsBillingCountry = "BN"
+	PaymentListParamsBillingCountryBg PaymentListParamsBillingCountry = "BG"
+	PaymentListParamsBillingCountryBf PaymentListParamsBillingCountry = "BF"
+	PaymentListParamsBillingCountryBi PaymentListParamsBillingCountry = "BI"
+	PaymentListParamsBillingCountryKh PaymentListParamsBillingCountry = "KH"
+	PaymentListParamsBillingCountryCm PaymentListParamsBillingCountry = "CM"
+	PaymentListParamsBillingCountryCa PaymentListParamsBillingCountry = "CA"
+	PaymentListParamsBillingCountryCv PaymentListParamsBillingCountry = "CV"
+	PaymentListParamsBillingCountryKy PaymentListParamsBillingCountry = "KY"
+	PaymentListParamsBillingCountryCf PaymentListParamsBillingCountry = "CF"
+	PaymentListParamsBillingCountryTd PaymentListParamsBillingCountry = "TD"
+	PaymentListParamsBillingCountryCl PaymentListParamsBillingCountry = "CL"
+	PaymentListParamsBillingCountryCn PaymentListParamsBillingCountry = "CN"
+	PaymentListParamsBillingCountryCx PaymentListParamsBillingCountry = "CX"
+	PaymentListParamsBillingCountryCc PaymentListParamsBillingCountry = "CC"
+	PaymentListParamsBillingCountryCo PaymentListParamsBillingCountry = "CO"
+	PaymentListParamsBillingCountryKm PaymentListParamsBillingCountry = "KM"
+	PaymentListParamsBillingCountryCg PaymentListParamsBillingCountry = "CG"
+	PaymentListParamsBillingCountryCd PaymentListParamsBillingCountry = "CD"
+	PaymentListParamsBillingCountryCk PaymentListParamsBillingCountry = "CK"
+	PaymentListParamsBillingCountryCr PaymentListParamsBillingCountry = "CR"
+	PaymentListParamsBillingCountryCi PaymentListParamsBillingCountry = "CI"
+	PaymentListParamsBillingCountryHr PaymentListParamsBillingCountry = "HR"
+	PaymentListParamsBillingCountryCu PaymentListParamsBillingCountry = "CU"
+	PaymentListParamsBillingCountryCw PaymentListParamsBillingCountry = "CW"
+	PaymentListParamsBillingCountryCy PaymentListParamsBillingCountry = "CY"
+	PaymentListParamsBillingCountryCz PaymentListParamsBillingCountry = "CZ"
+	PaymentListParamsBillingCountryDk PaymentListParamsBillingCountry = "DK"
+	PaymentListParamsBillingCountryDj PaymentListParamsBillingCountry = "DJ"
+	PaymentListParamsBillingCountryDm PaymentListParamsBillingCountry = "DM"
+	PaymentListParamsBillingCountryDo PaymentListParamsBillingCountry = "DO"
+	PaymentListParamsBillingCountryEc PaymentListParamsBillingCountry = "EC"
+	PaymentListParamsBillingCountryEg PaymentListParamsBillingCountry = "EG"
+	PaymentListParamsBillingCountrySv PaymentListParamsBillingCountry = "SV"
+	PaymentListParamsBillingCountryGq PaymentListParamsBillingCountry = "GQ"
+	PaymentListParamsBillingCountryEr PaymentListParamsBillingCountry = "ER"
+	PaymentListParamsBillingCountryEe PaymentListParamsBillingCountry = "EE"
+	PaymentListParamsBillingCountryEt PaymentListParamsBillingCountry = "ET"
+	PaymentListParamsBillingCountryFk PaymentListParamsBillingCountry = "FK"
+	PaymentListParamsBillingCountryFo PaymentListParamsBillingCountry = "FO"
+	PaymentListParamsBillingCountryFj PaymentListParamsBillingCountry = "FJ"
+	PaymentListParamsBillingCountryFi PaymentListParamsBillingCountry = "FI"
+	PaymentListParamsBillingCountryFr PaymentListParamsBillingCountry = "FR"
+	PaymentListParamsBillingCountryGf PaymentListParamsBillingCountry = "GF"
+	PaymentListParamsBillingCountryPf PaymentListParamsBillingCountry = "PF"
+	PaymentListParamsBillingCountryTf PaymentListParamsBillingCountry = "TF"
+	PaymentListParamsBillingCountryGa PaymentListParamsBillingCountry = "GA"
+	PaymentListParamsBillingCountryGm PaymentListParamsBillingCountry = "GM"
+	PaymentListParamsBillingCountryGe PaymentListParamsBillingCountry = "GE"
+	PaymentListParamsBillingCountryDe PaymentListParamsBillingCountry = "DE"
+	PaymentListParamsBillingCountryGh PaymentListParamsBillingCountry = "GH"
+	PaymentListParamsBillingCountryGi PaymentListParamsBillingCountry = "GI"
+	PaymentListParamsBillingCountryGr PaymentListParamsBillingCountry = "GR"
+	PaymentListParamsBillingCountryGl PaymentListParamsBillingCountry = "GL"
+	PaymentListParamsBillingCountryGd PaymentListParamsBillingCountry = "GD"
+	PaymentListParamsBillingCountryGp PaymentListParamsBillingCountry = "GP"
+	PaymentListParamsBillingCountryGu PaymentListParamsBillingCountry = "GU"
+	PaymentListParamsBillingCountryGt PaymentListParamsBillingCountry = "GT"
+	PaymentListParamsBillingCountryGg PaymentListParamsBillingCountry = "GG"
+	PaymentListParamsBillingCountryGn PaymentListParamsBillingCountry = "GN"
+	PaymentListParamsBillingCountryGw PaymentListParamsBillingCountry = "GW"
+	PaymentListParamsBillingCountryGy PaymentListParamsBillingCountry = "GY"
+	PaymentListParamsBillingCountryHt PaymentListParamsBillingCountry = "HT"
+	PaymentListParamsBillingCountryHm PaymentListParamsBillingCountry = "HM"
+	PaymentListParamsBillingCountryVa PaymentListParamsBillingCountry = "VA"
+	PaymentListParamsBillingCountryHn PaymentListParamsBillingCountry = "HN"
+	PaymentListParamsBillingCountryHk PaymentListParamsBillingCountry = "HK"
+	PaymentListParamsBillingCountryHu PaymentListParamsBillingCountry = "HU"
+	PaymentListParamsBillingCountryIs PaymentListParamsBillingCountry = "IS"
+	PaymentListParamsBillingCountryIn PaymentListParamsBillingCountry = "IN"
+	PaymentListParamsBillingCountryID PaymentListParamsBillingCountry = "ID"
+	PaymentListParamsBillingCountryIr PaymentListParamsBillingCountry = "IR"
+	PaymentListParamsBillingCountryIq PaymentListParamsBillingCountry = "IQ"
+	PaymentListParamsBillingCountryIe PaymentListParamsBillingCountry = "IE"
+	PaymentListParamsBillingCountryIm PaymentListParamsBillingCountry = "IM"
+	PaymentListParamsBillingCountryIl PaymentListParamsBillingCountry = "IL"
+	PaymentListParamsBillingCountryIt PaymentListParamsBillingCountry = "IT"
+	PaymentListParamsBillingCountryJm PaymentListParamsBillingCountry = "JM"
+	PaymentListParamsBillingCountryJp PaymentListParamsBillingCountry = "JP"
+	PaymentListParamsBillingCountryJe PaymentListParamsBillingCountry = "JE"
+	PaymentListParamsBillingCountryJo PaymentListParamsBillingCountry = "JO"
+	PaymentListParamsBillingCountryKz PaymentListParamsBillingCountry = "KZ"
+	PaymentListParamsBillingCountryKe PaymentListParamsBillingCountry = "KE"
+	PaymentListParamsBillingCountryKi PaymentListParamsBillingCountry = "KI"
+	PaymentListParamsBillingCountryKp PaymentListParamsBillingCountry = "KP"
+	PaymentListParamsBillingCountryKr PaymentListParamsBillingCountry = "KR"
+	PaymentListParamsBillingCountryKw PaymentListParamsBillingCountry = "KW"
+	PaymentListParamsBillingCountryKg PaymentListParamsBillingCountry = "KG"
+	PaymentListParamsBillingCountryLa PaymentListParamsBillingCountry = "LA"
+	PaymentListParamsBillingCountryLv PaymentListParamsBillingCountry = "LV"
+	PaymentListParamsBillingCountryLb PaymentListParamsBillingCountry = "LB"
+	PaymentListParamsBillingCountryLs PaymentListParamsBillingCountry = "LS"
+	PaymentListParamsBillingCountryLr PaymentListParamsBillingCountry = "LR"
+	PaymentListParamsBillingCountryLy PaymentListParamsBillingCountry = "LY"
+	PaymentListParamsBillingCountryLi PaymentListParamsBillingCountry = "LI"
+	PaymentListParamsBillingCountryLt PaymentListParamsBillingCountry = "LT"
+	PaymentListParamsBillingCountryLu PaymentListParamsBillingCountry = "LU"
+	PaymentListParamsBillingCountryMo PaymentListParamsBillingCountry = "MO"
+	PaymentListParamsBillingCountryMk PaymentListParamsBillingCountry = "MK"
+	PaymentListParamsBillingCountryMg PaymentListParamsBillingCountry = "MG"
+	PaymentListParamsBillingCountryMw PaymentListParamsBillingCountry = "MW"
+	PaymentListParamsBillingCountryMy PaymentListParamsBillingCountry = "MY"
+	PaymentListParamsBillingCountryMv PaymentListParamsBillingCountry = "MV"
+	PaymentListParamsBillingCountryMl PaymentListParamsBillingCountry = "ML"
+	PaymentListParamsBillingCountryMt PaymentListParamsBillingCountry = "MT"
+	PaymentListParamsBillingCountryMh PaymentListParamsBillingCountry = "MH"
+	PaymentListParamsBillingCountryMq PaymentListParamsBillingCountry = "MQ"
+	PaymentListParamsBillingCountryMr PaymentListParamsBillingCountry = "MR"
+	PaymentListParamsBillingCountryMu PaymentListParamsBillingCountry = "MU"
+	PaymentListParamsBillingCountryYt PaymentListParamsBillingCountry = "YT"
+	PaymentListParamsBillingCountryMx PaymentListParamsBillingCountry = "MX"
+	PaymentListParamsBillingCountryFm PaymentListParamsBillingCountry = "FM"
+	PaymentListParamsBillingCountryMd PaymentListParamsBillingCountry = "MD"
+	PaymentListParamsBillingCountryMc PaymentListParamsBillingCountry = "MC"
+	PaymentListParamsBillingCountryMn PaymentListParamsBillingCountry = "MN"
+	PaymentListParamsBillingCountryMe PaymentListParamsBillingCountry = "ME"
+	PaymentListParamsBillingCountryMs PaymentListParamsBillingCountry = "MS"
+	PaymentListParamsBillingCountryMa PaymentListParamsBillingCountry = "MA"
+	PaymentListParamsBillingCountryMz PaymentListParamsBillingCountry = "MZ"
+	PaymentListParamsBillingCountryMm PaymentListParamsBillingCountry = "MM"
+	PaymentListParamsBillingCountryNa PaymentListParamsBillingCountry = "NA"
+	PaymentListParamsBillingCountryNr PaymentListParamsBillingCountry = "NR"
+	PaymentListParamsBillingCountryNp PaymentListParamsBillingCountry = "NP"
+	PaymentListParamsBillingCountryNl PaymentListParamsBillingCountry = "NL"
+	PaymentListParamsBillingCountryNc PaymentListParamsBillingCountry = "NC"
+	PaymentListParamsBillingCountryNz PaymentListParamsBillingCountry = "NZ"
+	PaymentListParamsBillingCountryNi PaymentListParamsBillingCountry = "NI"
+	PaymentListParamsBillingCountryNe PaymentListParamsBillingCountry = "NE"
+	PaymentListParamsBillingCountryNg PaymentListParamsBillingCountry = "NG"
+	PaymentListParamsBillingCountryNu PaymentListParamsBillingCountry = "NU"
+	PaymentListParamsBillingCountryNf PaymentListParamsBillingCountry = "NF"
+	PaymentListParamsBillingCountryMp PaymentListParamsBillingCountry = "MP"
+	PaymentListParamsBillingCountryNo PaymentListParamsBillingCountry = "NO"
+	PaymentListParamsBillingCountryOm PaymentListParamsBillingCountry = "OM"
+	PaymentListParamsBillingCountryPk PaymentListParamsBillingCountry = "PK"
+	PaymentListParamsBillingCountryPw PaymentListParamsBillingCountry = "PW"
+	PaymentListParamsBillingCountryPs PaymentListParamsBillingCountry = "PS"
+	PaymentListParamsBillingCountryPa PaymentListParamsBillingCountry = "PA"
+	PaymentListParamsBillingCountryPg PaymentListParamsBillingCountry = "PG"
+	PaymentListParamsBillingCountryPy PaymentListParamsBillingCountry = "PY"
+	PaymentListParamsBillingCountryPe PaymentListParamsBillingCountry = "PE"
+	PaymentListParamsBillingCountryPh PaymentListParamsBillingCountry = "PH"
+	PaymentListParamsBillingCountryPn PaymentListParamsBillingCountry = "PN"
+	PaymentListParamsBillingCountryPl PaymentListParamsBillingCountry = "PL"
+	PaymentListParamsBillingCountryPt PaymentListParamsBillingCountry = "PT"
+	PaymentListParamsBillingCountryPr PaymentListParamsBillingCountry = "PR"
+	PaymentListParamsBillingCountryQa PaymentListParamsBillingCountry = "QA"
+	PaymentListParamsBillingCountryRe PaymentListParamsBillingCountry = "RE"
+	PaymentListParamsBillingCountryRo PaymentListParamsBillingCountry = "RO"
+	PaymentListParamsBillingCountryRu PaymentListParamsBillingCountry = "RU"
+	PaymentListParamsBillingCountryRw PaymentListParamsBillingCountry = "RW"
+	PaymentListParamsBillingCountryBl PaymentListParamsBillingCountry = "BL"
+	PaymentListParamsBillingCountrySh PaymentListParamsBillingCountry = "SH"
+	PaymentListParamsBillingCountryKn PaymentListParamsBillingCountry = "KN"
+	PaymentListParamsBillingCountryLc PaymentListParamsBillingCountry = "LC"
+	PaymentListParamsBillingCountryMf PaymentListParamsBillingCountry = "MF"
+	PaymentListParamsBillingCountryPm PaymentListParamsBillingCountry = "PM"
+	PaymentListParamsBillingCountryVc PaymentListParamsBillingCountry = "VC"
+	PaymentListParamsBillingCountryWs PaymentListParamsBillingCountry = "WS"
+	PaymentListParamsBillingCountrySm PaymentListParamsBillingCountry = "SM"
+	PaymentListParamsBillingCountrySt PaymentListParamsBillingCountry = "ST"
+	PaymentListParamsBillingCountrySa PaymentListParamsBillingCountry = "SA"
+	PaymentListParamsBillingCountrySn PaymentListParamsBillingCountry = "SN"
+	PaymentListParamsBillingCountryRs PaymentListParamsBillingCountry = "RS"
+	PaymentListParamsBillingCountrySc PaymentListParamsBillingCountry = "SC"
+	PaymentListParamsBillingCountrySl PaymentListParamsBillingCountry = "SL"
+	PaymentListParamsBillingCountrySg PaymentListParamsBillingCountry = "SG"
+	PaymentListParamsBillingCountrySx PaymentListParamsBillingCountry = "SX"
+	PaymentListParamsBillingCountrySk PaymentListParamsBillingCountry = "SK"
+	PaymentListParamsBillingCountrySi PaymentListParamsBillingCountry = "SI"
+	PaymentListParamsBillingCountrySb PaymentListParamsBillingCountry = "SB"
+	PaymentListParamsBillingCountrySo PaymentListParamsBillingCountry = "SO"
+	PaymentListParamsBillingCountryZa PaymentListParamsBillingCountry = "ZA"
+	PaymentListParamsBillingCountryGs PaymentListParamsBillingCountry = "GS"
+	PaymentListParamsBillingCountrySS PaymentListParamsBillingCountry = "SS"
+	PaymentListParamsBillingCountryEs PaymentListParamsBillingCountry = "ES"
+	PaymentListParamsBillingCountryLk PaymentListParamsBillingCountry = "LK"
+	PaymentListParamsBillingCountrySd PaymentListParamsBillingCountry = "SD"
+	PaymentListParamsBillingCountrySr PaymentListParamsBillingCountry = "SR"
+	PaymentListParamsBillingCountrySj PaymentListParamsBillingCountry = "SJ"
+	PaymentListParamsBillingCountrySz PaymentListParamsBillingCountry = "SZ"
+	PaymentListParamsBillingCountrySe PaymentListParamsBillingCountry = "SE"
+	PaymentListParamsBillingCountryCh PaymentListParamsBillingCountry = "CH"
+	PaymentListParamsBillingCountrySy PaymentListParamsBillingCountry = "SY"
+	PaymentListParamsBillingCountryTw PaymentListParamsBillingCountry = "TW"
+	PaymentListParamsBillingCountryTj PaymentListParamsBillingCountry = "TJ"
+	PaymentListParamsBillingCountryTz PaymentListParamsBillingCountry = "TZ"
+	PaymentListParamsBillingCountryTh PaymentListParamsBillingCountry = "TH"
+	PaymentListParamsBillingCountryTl PaymentListParamsBillingCountry = "TL"
+	PaymentListParamsBillingCountryTg PaymentListParamsBillingCountry = "TG"
+	PaymentListParamsBillingCountryTk PaymentListParamsBillingCountry = "TK"
+	PaymentListParamsBillingCountryTo PaymentListParamsBillingCountry = "TO"
+	PaymentListParamsBillingCountryTt PaymentListParamsBillingCountry = "TT"
+	PaymentListParamsBillingCountryTn PaymentListParamsBillingCountry = "TN"
+	PaymentListParamsBillingCountryTr PaymentListParamsBillingCountry = "TR"
+	PaymentListParamsBillingCountryTm PaymentListParamsBillingCountry = "TM"
+	PaymentListParamsBillingCountryTc PaymentListParamsBillingCountry = "TC"
+	PaymentListParamsBillingCountryTv PaymentListParamsBillingCountry = "TV"
+	PaymentListParamsBillingCountryUg PaymentListParamsBillingCountry = "UG"
+	PaymentListParamsBillingCountryUa PaymentListParamsBillingCountry = "UA"
+	PaymentListParamsBillingCountryAe PaymentListParamsBillingCountry = "AE"
+	PaymentListParamsBillingCountryGB PaymentListParamsBillingCountry = "GB"
+	PaymentListParamsBillingCountryUm PaymentListParamsBillingCountry = "UM"
+	PaymentListParamsBillingCountryUs PaymentListParamsBillingCountry = "US"
+	PaymentListParamsBillingCountryUy PaymentListParamsBillingCountry = "UY"
+	PaymentListParamsBillingCountryUz PaymentListParamsBillingCountry = "UZ"
+	PaymentListParamsBillingCountryVu PaymentListParamsBillingCountry = "VU"
+	PaymentListParamsBillingCountryVe PaymentListParamsBillingCountry = "VE"
+	PaymentListParamsBillingCountryVn PaymentListParamsBillingCountry = "VN"
+	PaymentListParamsBillingCountryVg PaymentListParamsBillingCountry = "VG"
+	PaymentListParamsBillingCountryVi PaymentListParamsBillingCountry = "VI"
+	PaymentListParamsBillingCountryWf PaymentListParamsBillingCountry = "WF"
+	PaymentListParamsBillingCountryEh PaymentListParamsBillingCountry = "EH"
+	PaymentListParamsBillingCountryYe PaymentListParamsBillingCountry = "YE"
+	PaymentListParamsBillingCountryZm PaymentListParamsBillingCountry = "ZM"
+	PaymentListParamsBillingCountryZw PaymentListParamsBillingCountry = "ZW"
+)
+
+func (r PaymentListParamsBillingCountry) IsKnown() bool {
+	switch r {
+	case PaymentListParamsBillingCountryAf, PaymentListParamsBillingCountryAx, PaymentListParamsBillingCountryAl, PaymentListParamsBillingCountryDz, PaymentListParamsBillingCountryAs, PaymentListParamsBillingCountryAd, PaymentListParamsBillingCountryAo, PaymentListParamsBillingCountryAI, PaymentListParamsBillingCountryAq, PaymentListParamsBillingCountryAg, PaymentListParamsBillingCountryAr, PaymentListParamsBillingCountryAm, PaymentListParamsBillingCountryAw, PaymentListParamsBillingCountryAu, PaymentListParamsBillingCountryAt, PaymentListParamsBillingCountryAz, PaymentListParamsBillingCountryBs, PaymentListParamsBillingCountryBh, PaymentListParamsBillingCountryBd, PaymentListParamsBillingCountryBb, PaymentListParamsBillingCountryBy, PaymentListParamsBillingCountryBe, PaymentListParamsBillingCountryBz, PaymentListParamsBillingCountryBj, PaymentListParamsBillingCountryBm, PaymentListParamsBillingCountryBt, PaymentListParamsBillingCountryBo, PaymentListParamsBillingCountryBq, PaymentListParamsBillingCountryBa, PaymentListParamsBillingCountryBw, PaymentListParamsBillingCountryBv, PaymentListParamsBillingCountryBr, PaymentListParamsBillingCountryIo, PaymentListParamsBillingCountryBn, PaymentListParamsBillingCountryBg, PaymentListParamsBillingCountryBf, PaymentListParamsBillingCountryBi, PaymentListParamsBillingCountryKh, PaymentListParamsBillingCountryCm, PaymentListParamsBillingCountryCa, PaymentListParamsBillingCountryCv, PaymentListParamsBillingCountryKy, PaymentListParamsBillingCountryCf, PaymentListParamsBillingCountryTd, PaymentListParamsBillingCountryCl, PaymentListParamsBillingCountryCn, PaymentListParamsBillingCountryCx, PaymentListParamsBillingCountryCc, PaymentListParamsBillingCountryCo, PaymentListParamsBillingCountryKm, PaymentListParamsBillingCountryCg, PaymentListParamsBillingCountryCd, PaymentListParamsBillingCountryCk, PaymentListParamsBillingCountryCr, PaymentListParamsBillingCountryCi, PaymentListParamsBillingCountryHr, PaymentListParamsBillingCountryCu, PaymentListParamsBillingCountryCw, PaymentListParamsBillingCountryCy, PaymentListParamsBillingCountryCz, PaymentListParamsBillingCountryDk, PaymentListParamsBillingCountryDj, PaymentListParamsBillingCountryDm, PaymentListParamsBillingCountryDo, PaymentListParamsBillingCountryEc, PaymentListParamsBillingCountryEg, PaymentListParamsBillingCountrySv, PaymentListParamsBillingCountryGq, PaymentListParamsBillingCountryEr, PaymentListParamsBillingCountryEe, PaymentListParamsBillingCountryEt, PaymentListParamsBillingCountryFk, PaymentListParamsBillingCountryFo, PaymentListParamsBillingCountryFj, PaymentListParamsBillingCountryFi, PaymentListParamsBillingCountryFr, PaymentListParamsBillingCountryGf, PaymentListParamsBillingCountryPf, PaymentListParamsBillingCountryTf, PaymentListParamsBillingCountryGa, PaymentListParamsBillingCountryGm, PaymentListParamsBillingCountryGe, PaymentListParamsBillingCountryDe, PaymentListParamsBillingCountryGh, PaymentListParamsBillingCountryGi, PaymentListParamsBillingCountryGr, PaymentListParamsBillingCountryGl, PaymentListParamsBillingCountryGd, PaymentListParamsBillingCountryGp, PaymentListParamsBillingCountryGu, PaymentListParamsBillingCountryGt, PaymentListParamsBillingCountryGg, PaymentListParamsBillingCountryGn, PaymentListParamsBillingCountryGw, PaymentListParamsBillingCountryGy, PaymentListParamsBillingCountryHt, PaymentListParamsBillingCountryHm, PaymentListParamsBillingCountryVa, PaymentListParamsBillingCountryHn, PaymentListParamsBillingCountryHk, PaymentListParamsBillingCountryHu, PaymentListParamsBillingCountryIs, PaymentListParamsBillingCountryIn, PaymentListParamsBillingCountryID, PaymentListParamsBillingCountryIr, PaymentListParamsBillingCountryIq, PaymentListParamsBillingCountryIe, PaymentListParamsBillingCountryIm, PaymentListParamsBillingCountryIl, PaymentListParamsBillingCountryIt, PaymentListParamsBillingCountryJm, PaymentListParamsBillingCountryJp, PaymentListParamsBillingCountryJe, PaymentListParamsBillingCountryJo, PaymentListParamsBillingCountryKz, PaymentListParamsBillingCountryKe, PaymentListParamsBillingCountryKi, PaymentListParamsBillingCountryKp, PaymentListParamsBillingCountryKr, PaymentListParamsBillingCountryKw, PaymentListParamsBillingCountryKg, PaymentListParamsBillingCountryLa, PaymentListParamsBillingCountryLv, PaymentListParamsBillingCountryLb, PaymentListParamsBillingCountryLs, PaymentListParamsBillingCountryLr, PaymentListParamsBillingCountryLy, PaymentListParamsBillingCountryLi, PaymentListParamsBillingCountryLt, PaymentListParamsBillingCountryLu, PaymentListParamsBillingCountryMo, PaymentListParamsBillingCountryMk, PaymentListParamsBillingCountryMg, PaymentListParamsBillingCountryMw, PaymentListParamsBillingCountryMy, PaymentListParamsBillingCountryMv, PaymentListParamsBillingCountryMl, PaymentListParamsBillingCountryMt, PaymentListParamsBillingCountryMh, PaymentListParamsBillingCountryMq, PaymentListParamsBillingCountryMr, PaymentListParamsBillingCountryMu, PaymentListParamsBillingCountryYt, PaymentListParamsBillingCountryMx, PaymentListParamsBillingCountryFm, PaymentListParamsBillingCountryMd, PaymentListParamsBillingCountryMc, PaymentListParamsBillingCountryMn, PaymentListParamsBillingCountryMe, PaymentListParamsBillingCountryMs, PaymentListParamsBillingCountryMa, PaymentListParamsBillingCountryMz, PaymentListParamsBillingCountryMm, PaymentListParamsBillingCountryNa, PaymentListParamsBillingCountryNr, PaymentListParamsBillingCountryNp, PaymentListParamsBillingCountryNl, PaymentListParamsBillingCountryNc, PaymentListParamsBillingCountryNz, PaymentListParamsBillingCountryNi, PaymentListParamsBillingCountryNe, PaymentListParamsBillingCountryNg, PaymentListParamsBillingCountryNu, PaymentListParamsBillingCountryNf, PaymentListParamsBillingCountryMp, PaymentListParamsBillingCountryNo, PaymentListParamsBillingCountryOm, PaymentListParamsBillingCountryPk, PaymentListParamsBillingCountryPw, PaymentListParamsBillingCountryPs, PaymentListParamsBillingCountryPa, PaymentListParamsBillingCountryPg, PaymentListParamsBillingCountryPy, PaymentListParamsBillingCountryPe, PaymentListParamsBillingCountryPh, PaymentListParamsBillingCountryPn, PaymentListParamsBillingCountryPl, PaymentListParamsBillingCountryPt, PaymentListParamsBillingCountryPr, PaymentListParamsBillingCountryQa, PaymentListParamsBillingCountryRe, PaymentListParamsBillingCountryRo, PaymentListParamsBillingCountryRu, PaymentListParamsBillingCountryRw, PaymentListParamsBillingCountryBl, PaymentListParamsBillingCountrySh, PaymentListParamsBillingCountryKn, PaymentListParamsBillingCountryLc, PaymentListParamsBillingCountryMf, PaymentListParamsBillingCountryPm, PaymentListParamsBillingCountryVc, PaymentListParamsBillingCountryWs, PaymentListParamsBillingCountrySm, PaymentListParamsBillingCountrySt, PaymentListParamsBillingCountrySa, PaymentListParamsBillingCountrySn, PaymentListParamsBillingCountryRs, PaymentListParamsBillingCountrySc, PaymentListParamsBillingCountrySl, PaymentListParamsBillingCountrySg, PaymentListParamsBillingCountrySx, PaymentListParamsBillingCountrySk, PaymentListParamsBillingCountrySi, PaymentListParamsBillingCountrySb, PaymentListParamsBillingCountrySo, PaymentListParamsBillingCountryZa, PaymentListParamsBillingCountryGs, PaymentListParamsBillingCountrySS, PaymentListParamsBillingCountryEs, PaymentListParamsBillingCountryLk, PaymentListParamsBillingCountrySd, PaymentListParamsBillingCountrySr, PaymentListParamsBillingCountrySj, PaymentListParamsBillingCountrySz, PaymentListParamsBillingCountrySe, PaymentListParamsBillingCountryCh, PaymentListParamsBillingCountrySy, PaymentListParamsBillingCountryTw, PaymentListParamsBillingCountryTj, PaymentListParamsBillingCountryTz, PaymentListParamsBillingCountryTh, PaymentListParamsBillingCountryTl, PaymentListParamsBillingCountryTg, PaymentListParamsBillingCountryTk, PaymentListParamsBillingCountryTo, PaymentListParamsBillingCountryTt, PaymentListParamsBillingCountryTn, PaymentListParamsBillingCountryTr, PaymentListParamsBillingCountryTm, PaymentListParamsBillingCountryTc, PaymentListParamsBillingCountryTv, PaymentListParamsBillingCountryUg, PaymentListParamsBillingCountryUa, PaymentListParamsBillingCountryAe, PaymentListParamsBillingCountryGB, PaymentListParamsBillingCountryUm, PaymentListParamsBillingCountryUs, PaymentListParamsBillingCountryUy, PaymentListParamsBillingCountryUz, PaymentListParamsBillingCountryVu, PaymentListParamsBillingCountryVe, PaymentListParamsBillingCountryVn, PaymentListParamsBillingCountryVg, PaymentListParamsBillingCountryVi, PaymentListParamsBillingCountryWf, PaymentListParamsBillingCountryEh, PaymentListParamsBillingCountryYe, PaymentListParamsBillingCountryZm, PaymentListParamsBillingCountryZw:
+		return true
+	}
+	return false
 }
 
 // Filter by currency
