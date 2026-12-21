@@ -114,12 +114,18 @@ func TestCustomerListWithOptionalParams(t *testing.T) {
 		option.WithBearerToken("My Bearer Token"),
 	)
 	_, err := client.Customers.List(context.TODO(), dodopayments.CustomerListParams{
-		CreatedAtGte: dodopayments.F(time.Now()),
-		CreatedAtLte: dodopayments.F(time.Now()),
-		Email:        dodopayments.F("email"),
-		Name:         dodopayments.F("name"),
-		PageNumber:   dodopayments.F(int64(0)),
-		PageSize:     dodopayments.F(int64(0)),
+		BillingCountry:        dodopayments.F([]dodopayments.CustomerListParamsBillingCountry{dodopayments.CustomerListParamsBillingCountryAf}),
+		CreatedAtGte:          dodopayments.F(time.Now()),
+		CreatedAtLte:          dodopayments.F(time.Now()),
+		Email:                 dodopayments.F("email"),
+		HasActiveSubscription: dodopayments.F(true),
+		HasSucceededPayment:   dodopayments.F(true),
+		Name:                  dodopayments.F("name"),
+		PageNumber:            dodopayments.F(int64(0)),
+		PageSize:              dodopayments.F(int64(0)),
+		Q:                     dodopayments.F("q"),
+		SortBy:                dodopayments.F(dodopayments.CustomerListParamsSortByCreatedAt),
+		SortOrder:             dodopayments.F(dodopayments.CustomerListParamsSortOrderAsc),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error
