@@ -72,8 +72,7 @@ func (r *InvoicePaymentService) GetRefund(ctx context.Context, refundID string, 
 }
 
 type InvoicePaymentGetParams struct {
-	// The signed link token. If the business asks for a credential on its invoice
-	// links, a valid token for this record replaces the credential.
+	// The signed link token. A valid token for this record replaces the credential.
 	Token param.Field[string] `query:"token"`
 }
 
@@ -101,8 +100,7 @@ func (r InvoicePaymentGetPayoutParams) URLQuery() (v url.Values) {
 }
 
 type InvoicePaymentGetRefundParams struct {
-	// The signed link token. If the business asks for a credential on its invoice
-	// links, a valid token for this record replaces the credential.
+	// The signed link token. A valid token for this record replaces the credential.
 	Token param.Field[string] `query:"token"`
 }
 

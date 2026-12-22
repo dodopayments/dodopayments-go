@@ -209,8 +209,13 @@ type BrandListResponseWebsiteDomain struct {
 	// approval applies only to this host.
 	SharedHost bool `json:"shared_host" api:"required"`
 	// The review state of a website domain. The order matches the Postgres enum.
-	Status          BrandListResponseWebsiteDomainsStatus `json:"status" api:"required"`
-	WebsiteDomainID string                                `json:"website_domain_id" api:"required"`
+	Status BrandListResponseWebsiteDomainsStatus `json:"status" api:"required"`
+	// The pages that the merchant sent, the oldest first, for example
+	// `https://cakecoco.com/pricing`. The review is for the full host. Empty for a
+	// domain that Dodo Payments found in earlier payments, and for a domain that is
+	// older than this field.
+	SubmittedURLs   []string `json:"submitted_urls" api:"required"`
+	WebsiteDomainID string   `json:"website_domain_id" api:"required"`
 	// The last appeal of the domain. Null when the domain has no appeal.
 	Appeal BrandListResponseWebsiteDomainsAppeal `json:"appeal" api:"nullable"`
 	// The reason of a failed review.
@@ -232,6 +237,7 @@ type brandListResponseWebsiteDomainJSON struct {
 	DomainName      apijson.Field
 	SharedHost      apijson.Field
 	Status          apijson.Field
+	SubmittedURLs   apijson.Field
 	WebsiteDomainID apijson.Field
 	Appeal          apijson.Field
 	FailureReason   apijson.Field
