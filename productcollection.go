@@ -284,6 +284,8 @@ func (r ProductCollectionProrationBillingModeOnUpgrade) IsKnown() bool {
 type ProductCollectionListResponse struct {
 	// Collection ID
 	ID string `json:"id" api:"required"`
+	// Brand ID of the collection. For the Primary Brand, this is the business ID.
+	BrandID string `json:"brand_id" api:"required"`
 	// Timestamp when created
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
 	// Collection name
@@ -303,6 +305,7 @@ type ProductCollectionListResponse struct {
 // [ProductCollectionListResponse]
 type productCollectionListResponseJSON struct {
 	ID            apijson.Field
+	BrandID       apijson.Field
 	CreatedAt     apijson.Field
 	Name          apijson.Field
 	ProductsCount apijson.Field
