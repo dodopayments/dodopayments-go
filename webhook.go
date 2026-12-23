@@ -551,6 +551,654 @@ func (r CheckoutSessionBlockedWebhookEventType) IsKnown() bool {
 	return false
 }
 
+type CheckoutSessionCreatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// The webhook payload of a checkout session. It has no phone number and no tax ID.
+	Data CheckoutSessionCreatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CheckoutSessionCreatedWebhookEventType `json:"type" api:"required"`
+	JSON checkoutSessionCreatedWebhookEventJSON `json:"-"`
+}
+
+// checkoutSessionCreatedWebhookEventJSON contains the JSON metadata for the struct
+// [CheckoutSessionCreatedWebhookEvent]
+type checkoutSessionCreatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionCreatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionCreatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CheckoutSessionCreatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CheckoutSessionCreatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The webhook payload of a checkout session. It has no phone number and no tax ID.
+type CheckoutSessionCreatedWebhookEventData struct {
+	BillingAddress    CheckoutSessionCreatedWebhookEventDataBillingAddress `json:"billing_address" api:"required"`
+	CheckoutSessionID string                                               `json:"checkout_session_id" api:"required"`
+	CreatedAt         time.Time                                            `json:"created_at" api:"required" format:"date-time"`
+	DiscountCodes     []string                                             `json:"discount_codes" api:"required"`
+	ExpiresAt         time.Time                                            `json:"expires_at" api:"required" format:"date-time"`
+	// The source of a checkout session.
+	Origin      CheckoutSessionCreatedWebhookEventDataOrigin        `json:"origin" api:"required"`
+	ProductCart []CheckoutSessionCreatedWebhookEventDataProductCart `json:"product_cart" api:"required"`
+	SessionType CheckoutSessionCreatedWebhookEventDataSessionType   `json:"session_type" api:"required"`
+	// The state of a checkout session for a webhook.
+	Status          CheckoutSessionCreatedWebhookEventDataStatus `json:"status" api:"required"`
+	UpdatedAt       time.Time                                    `json:"updated_at" api:"required" format:"date-time"`
+	BillingCurrency Currency                                     `json:"billing_currency" api:"nullable"`
+	// The email that the buyer entered, else the email that the merchant set.
+	CustomerEmail string `json:"customer_email" api:"nullable"`
+	CustomerID    string `json:"customer_id" api:"nullable"`
+	// The name that the buyer entered, else the name that the merchant set.
+	CustomerName string      `json:"customer_name" api:"nullable"`
+	Metadata     interface{} `json:"metadata"`
+	// The payment that decides the outcome of the session: a succeeded payment, else
+	// the newest attempt.
+	PaymentID     string                                     `json:"payment_id" api:"nullable"`
+	PaymentStatus IntentStatus                               `json:"payment_status" api:"nullable"`
+	JSON          checkoutSessionCreatedWebhookEventDataJSON `json:"-"`
+}
+
+// checkoutSessionCreatedWebhookEventDataJSON contains the JSON metadata for the
+// struct [CheckoutSessionCreatedWebhookEventData]
+type checkoutSessionCreatedWebhookEventDataJSON struct {
+	BillingAddress    apijson.Field
+	CheckoutSessionID apijson.Field
+	CreatedAt         apijson.Field
+	DiscountCodes     apijson.Field
+	ExpiresAt         apijson.Field
+	Origin            apijson.Field
+	ProductCart       apijson.Field
+	SessionType       apijson.Field
+	Status            apijson.Field
+	UpdatedAt         apijson.Field
+	BillingCurrency   apijson.Field
+	CustomerEmail     apijson.Field
+	CustomerID        apijson.Field
+	CustomerName      apijson.Field
+	Metadata          apijson.Field
+	PaymentID         apijson.Field
+	PaymentStatus     apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
+}
+
+func (r *CheckoutSessionCreatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionCreatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionCreatedWebhookEventDataBillingAddress struct {
+	City string `json:"city" api:"nullable"`
+	// ISO country code alpha2 variant
+	Country CountryCode                                              `json:"country" api:"nullable"`
+	State   string                                                   `json:"state" api:"nullable"`
+	Street  string                                                   `json:"street" api:"nullable"`
+	Zipcode string                                                   `json:"zipcode" api:"nullable"`
+	JSON    checkoutSessionCreatedWebhookEventDataBillingAddressJSON `json:"-"`
+}
+
+// checkoutSessionCreatedWebhookEventDataBillingAddressJSON contains the JSON
+// metadata for the struct [CheckoutSessionCreatedWebhookEventDataBillingAddress]
+type checkoutSessionCreatedWebhookEventDataBillingAddressJSON struct {
+	City        apijson.Field
+	Country     apijson.Field
+	State       apijson.Field
+	Street      apijson.Field
+	Zipcode     apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionCreatedWebhookEventDataBillingAddress) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionCreatedWebhookEventDataBillingAddressJSON) RawJSON() string {
+	return r.raw
+}
+
+// The source of a checkout session.
+type CheckoutSessionCreatedWebhookEventDataOrigin string
+
+const (
+	CheckoutSessionCreatedWebhookEventDataOriginMerchant CheckoutSessionCreatedWebhookEventDataOrigin = "merchant"
+	CheckoutSessionCreatedWebhookEventDataOriginRecovery CheckoutSessionCreatedWebhookEventDataOrigin = "recovery"
+	CheckoutSessionCreatedWebhookEventDataOriginDunning  CheckoutSessionCreatedWebhookEventDataOrigin = "dunning"
+)
+
+func (r CheckoutSessionCreatedWebhookEventDataOrigin) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCreatedWebhookEventDataOriginMerchant, CheckoutSessionCreatedWebhookEventDataOriginRecovery, CheckoutSessionCreatedWebhookEventDataOriginDunning:
+		return true
+	}
+	return false
+}
+
+// One product line of a checkout session.
+type CheckoutSessionCreatedWebhookEventDataProductCart struct {
+	ProductID string `json:"product_id" api:"required"`
+	Quantity  int64  `json:"quantity" api:"required"`
+	// The amount that the merchant set for a pay-what-you-want product.
+	Amount int64                                                 `json:"amount" api:"nullable"`
+	JSON   checkoutSessionCreatedWebhookEventDataProductCartJSON `json:"-"`
+}
+
+// checkoutSessionCreatedWebhookEventDataProductCartJSON contains the JSON metadata
+// for the struct [CheckoutSessionCreatedWebhookEventDataProductCart]
+type checkoutSessionCreatedWebhookEventDataProductCartJSON struct {
+	ProductID   apijson.Field
+	Quantity    apijson.Field
+	Amount      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionCreatedWebhookEventDataProductCart) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionCreatedWebhookEventDataProductCartJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionCreatedWebhookEventDataSessionType string
+
+const (
+	CheckoutSessionCreatedWebhookEventDataSessionTypeOneTime      CheckoutSessionCreatedWebhookEventDataSessionType = "one_time"
+	CheckoutSessionCreatedWebhookEventDataSessionTypeSubscription CheckoutSessionCreatedWebhookEventDataSessionType = "subscription"
+)
+
+func (r CheckoutSessionCreatedWebhookEventDataSessionType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCreatedWebhookEventDataSessionTypeOneTime, CheckoutSessionCreatedWebhookEventDataSessionTypeSubscription:
+		return true
+	}
+	return false
+}
+
+// The state of a checkout session for a webhook.
+type CheckoutSessionCreatedWebhookEventDataStatus string
+
+const (
+	CheckoutSessionCreatedWebhookEventDataStatusOpen    CheckoutSessionCreatedWebhookEventDataStatus = "open"
+	CheckoutSessionCreatedWebhookEventDataStatusPaid    CheckoutSessionCreatedWebhookEventDataStatus = "paid"
+	CheckoutSessionCreatedWebhookEventDataStatusExpired CheckoutSessionCreatedWebhookEventDataStatus = "expired"
+)
+
+func (r CheckoutSessionCreatedWebhookEventDataStatus) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCreatedWebhookEventDataStatusOpen, CheckoutSessionCreatedWebhookEventDataStatusPaid, CheckoutSessionCreatedWebhookEventDataStatusExpired:
+		return true
+	}
+	return false
+}
+
+// The event type
+type CheckoutSessionCreatedWebhookEventType string
+
+const (
+	CheckoutSessionCreatedWebhookEventTypeCheckoutSessionCreated CheckoutSessionCreatedWebhookEventType = "checkout_session.created"
+)
+
+func (r CheckoutSessionCreatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCreatedWebhookEventTypeCheckoutSessionCreated:
+		return true
+	}
+	return false
+}
+
+type CheckoutSessionExpiredWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// The webhook payload of a checkout session. It has no phone number and no tax ID.
+	Data CheckoutSessionExpiredWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CheckoutSessionExpiredWebhookEventType `json:"type" api:"required"`
+	JSON checkoutSessionExpiredWebhookEventJSON `json:"-"`
+}
+
+// checkoutSessionExpiredWebhookEventJSON contains the JSON metadata for the struct
+// [CheckoutSessionExpiredWebhookEvent]
+type checkoutSessionExpiredWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionExpiredWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionExpiredWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CheckoutSessionExpiredWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CheckoutSessionExpiredWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The webhook payload of a checkout session. It has no phone number and no tax ID.
+type CheckoutSessionExpiredWebhookEventData struct {
+	BillingAddress    CheckoutSessionExpiredWebhookEventDataBillingAddress `json:"billing_address" api:"required"`
+	CheckoutSessionID string                                               `json:"checkout_session_id" api:"required"`
+	CreatedAt         time.Time                                            `json:"created_at" api:"required" format:"date-time"`
+	DiscountCodes     []string                                             `json:"discount_codes" api:"required"`
+	ExpiresAt         time.Time                                            `json:"expires_at" api:"required" format:"date-time"`
+	// The source of a checkout session.
+	Origin      CheckoutSessionExpiredWebhookEventDataOrigin        `json:"origin" api:"required"`
+	ProductCart []CheckoutSessionExpiredWebhookEventDataProductCart `json:"product_cart" api:"required"`
+	SessionType CheckoutSessionExpiredWebhookEventDataSessionType   `json:"session_type" api:"required"`
+	// The state of a checkout session for a webhook.
+	Status          CheckoutSessionExpiredWebhookEventDataStatus `json:"status" api:"required"`
+	UpdatedAt       time.Time                                    `json:"updated_at" api:"required" format:"date-time"`
+	BillingCurrency Currency                                     `json:"billing_currency" api:"nullable"`
+	// The email that the buyer entered, else the email that the merchant set.
+	CustomerEmail string `json:"customer_email" api:"nullable"`
+	CustomerID    string `json:"customer_id" api:"nullable"`
+	// The name that the buyer entered, else the name that the merchant set.
+	CustomerName string      `json:"customer_name" api:"nullable"`
+	Metadata     interface{} `json:"metadata"`
+	// The payment that decides the outcome of the session: a succeeded payment, else
+	// the newest attempt.
+	PaymentID     string                                     `json:"payment_id" api:"nullable"`
+	PaymentStatus IntentStatus                               `json:"payment_status" api:"nullable"`
+	JSON          checkoutSessionExpiredWebhookEventDataJSON `json:"-"`
+}
+
+// checkoutSessionExpiredWebhookEventDataJSON contains the JSON metadata for the
+// struct [CheckoutSessionExpiredWebhookEventData]
+type checkoutSessionExpiredWebhookEventDataJSON struct {
+	BillingAddress    apijson.Field
+	CheckoutSessionID apijson.Field
+	CreatedAt         apijson.Field
+	DiscountCodes     apijson.Field
+	ExpiresAt         apijson.Field
+	Origin            apijson.Field
+	ProductCart       apijson.Field
+	SessionType       apijson.Field
+	Status            apijson.Field
+	UpdatedAt         apijson.Field
+	BillingCurrency   apijson.Field
+	CustomerEmail     apijson.Field
+	CustomerID        apijson.Field
+	CustomerName      apijson.Field
+	Metadata          apijson.Field
+	PaymentID         apijson.Field
+	PaymentStatus     apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
+}
+
+func (r *CheckoutSessionExpiredWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionExpiredWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionExpiredWebhookEventDataBillingAddress struct {
+	City string `json:"city" api:"nullable"`
+	// ISO country code alpha2 variant
+	Country CountryCode                                              `json:"country" api:"nullable"`
+	State   string                                                   `json:"state" api:"nullable"`
+	Street  string                                                   `json:"street" api:"nullable"`
+	Zipcode string                                                   `json:"zipcode" api:"nullable"`
+	JSON    checkoutSessionExpiredWebhookEventDataBillingAddressJSON `json:"-"`
+}
+
+// checkoutSessionExpiredWebhookEventDataBillingAddressJSON contains the JSON
+// metadata for the struct [CheckoutSessionExpiredWebhookEventDataBillingAddress]
+type checkoutSessionExpiredWebhookEventDataBillingAddressJSON struct {
+	City        apijson.Field
+	Country     apijson.Field
+	State       apijson.Field
+	Street      apijson.Field
+	Zipcode     apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionExpiredWebhookEventDataBillingAddress) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionExpiredWebhookEventDataBillingAddressJSON) RawJSON() string {
+	return r.raw
+}
+
+// The source of a checkout session.
+type CheckoutSessionExpiredWebhookEventDataOrigin string
+
+const (
+	CheckoutSessionExpiredWebhookEventDataOriginMerchant CheckoutSessionExpiredWebhookEventDataOrigin = "merchant"
+	CheckoutSessionExpiredWebhookEventDataOriginRecovery CheckoutSessionExpiredWebhookEventDataOrigin = "recovery"
+	CheckoutSessionExpiredWebhookEventDataOriginDunning  CheckoutSessionExpiredWebhookEventDataOrigin = "dunning"
+)
+
+func (r CheckoutSessionExpiredWebhookEventDataOrigin) IsKnown() bool {
+	switch r {
+	case CheckoutSessionExpiredWebhookEventDataOriginMerchant, CheckoutSessionExpiredWebhookEventDataOriginRecovery, CheckoutSessionExpiredWebhookEventDataOriginDunning:
+		return true
+	}
+	return false
+}
+
+// One product line of a checkout session.
+type CheckoutSessionExpiredWebhookEventDataProductCart struct {
+	ProductID string `json:"product_id" api:"required"`
+	Quantity  int64  `json:"quantity" api:"required"`
+	// The amount that the merchant set for a pay-what-you-want product.
+	Amount int64                                                 `json:"amount" api:"nullable"`
+	JSON   checkoutSessionExpiredWebhookEventDataProductCartJSON `json:"-"`
+}
+
+// checkoutSessionExpiredWebhookEventDataProductCartJSON contains the JSON metadata
+// for the struct [CheckoutSessionExpiredWebhookEventDataProductCart]
+type checkoutSessionExpiredWebhookEventDataProductCartJSON struct {
+	ProductID   apijson.Field
+	Quantity    apijson.Field
+	Amount      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionExpiredWebhookEventDataProductCart) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionExpiredWebhookEventDataProductCartJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionExpiredWebhookEventDataSessionType string
+
+const (
+	CheckoutSessionExpiredWebhookEventDataSessionTypeOneTime      CheckoutSessionExpiredWebhookEventDataSessionType = "one_time"
+	CheckoutSessionExpiredWebhookEventDataSessionTypeSubscription CheckoutSessionExpiredWebhookEventDataSessionType = "subscription"
+)
+
+func (r CheckoutSessionExpiredWebhookEventDataSessionType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionExpiredWebhookEventDataSessionTypeOneTime, CheckoutSessionExpiredWebhookEventDataSessionTypeSubscription:
+		return true
+	}
+	return false
+}
+
+// The state of a checkout session for a webhook.
+type CheckoutSessionExpiredWebhookEventDataStatus string
+
+const (
+	CheckoutSessionExpiredWebhookEventDataStatusOpen    CheckoutSessionExpiredWebhookEventDataStatus = "open"
+	CheckoutSessionExpiredWebhookEventDataStatusPaid    CheckoutSessionExpiredWebhookEventDataStatus = "paid"
+	CheckoutSessionExpiredWebhookEventDataStatusExpired CheckoutSessionExpiredWebhookEventDataStatus = "expired"
+)
+
+func (r CheckoutSessionExpiredWebhookEventDataStatus) IsKnown() bool {
+	switch r {
+	case CheckoutSessionExpiredWebhookEventDataStatusOpen, CheckoutSessionExpiredWebhookEventDataStatusPaid, CheckoutSessionExpiredWebhookEventDataStatusExpired:
+		return true
+	}
+	return false
+}
+
+// The event type
+type CheckoutSessionExpiredWebhookEventType string
+
+const (
+	CheckoutSessionExpiredWebhookEventTypeCheckoutSessionExpired CheckoutSessionExpiredWebhookEventType = "checkout_session.expired"
+)
+
+func (r CheckoutSessionExpiredWebhookEventType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionExpiredWebhookEventTypeCheckoutSessionExpired:
+		return true
+	}
+	return false
+}
+
+type CheckoutSessionUpdatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// The webhook payload of a checkout session. It has no phone number and no tax ID.
+	Data CheckoutSessionUpdatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CheckoutSessionUpdatedWebhookEventType `json:"type" api:"required"`
+	JSON checkoutSessionUpdatedWebhookEventJSON `json:"-"`
+}
+
+// checkoutSessionUpdatedWebhookEventJSON contains the JSON metadata for the struct
+// [CheckoutSessionUpdatedWebhookEvent]
+type checkoutSessionUpdatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionUpdatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionUpdatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CheckoutSessionUpdatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CheckoutSessionUpdatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The webhook payload of a checkout session. It has no phone number and no tax ID.
+type CheckoutSessionUpdatedWebhookEventData struct {
+	BillingAddress    CheckoutSessionUpdatedWebhookEventDataBillingAddress `json:"billing_address" api:"required"`
+	CheckoutSessionID string                                               `json:"checkout_session_id" api:"required"`
+	CreatedAt         time.Time                                            `json:"created_at" api:"required" format:"date-time"`
+	DiscountCodes     []string                                             `json:"discount_codes" api:"required"`
+	ExpiresAt         time.Time                                            `json:"expires_at" api:"required" format:"date-time"`
+	// The source of a checkout session.
+	Origin      CheckoutSessionUpdatedWebhookEventDataOrigin        `json:"origin" api:"required"`
+	ProductCart []CheckoutSessionUpdatedWebhookEventDataProductCart `json:"product_cart" api:"required"`
+	SessionType CheckoutSessionUpdatedWebhookEventDataSessionType   `json:"session_type" api:"required"`
+	// The state of a checkout session for a webhook.
+	Status          CheckoutSessionUpdatedWebhookEventDataStatus `json:"status" api:"required"`
+	UpdatedAt       time.Time                                    `json:"updated_at" api:"required" format:"date-time"`
+	BillingCurrency Currency                                     `json:"billing_currency" api:"nullable"`
+	// The email that the buyer entered, else the email that the merchant set.
+	CustomerEmail string `json:"customer_email" api:"nullable"`
+	CustomerID    string `json:"customer_id" api:"nullable"`
+	// The name that the buyer entered, else the name that the merchant set.
+	CustomerName string      `json:"customer_name" api:"nullable"`
+	Metadata     interface{} `json:"metadata"`
+	// The payment that decides the outcome of the session: a succeeded payment, else
+	// the newest attempt.
+	PaymentID     string                                     `json:"payment_id" api:"nullable"`
+	PaymentStatus IntentStatus                               `json:"payment_status" api:"nullable"`
+	JSON          checkoutSessionUpdatedWebhookEventDataJSON `json:"-"`
+}
+
+// checkoutSessionUpdatedWebhookEventDataJSON contains the JSON metadata for the
+// struct [CheckoutSessionUpdatedWebhookEventData]
+type checkoutSessionUpdatedWebhookEventDataJSON struct {
+	BillingAddress    apijson.Field
+	CheckoutSessionID apijson.Field
+	CreatedAt         apijson.Field
+	DiscountCodes     apijson.Field
+	ExpiresAt         apijson.Field
+	Origin            apijson.Field
+	ProductCart       apijson.Field
+	SessionType       apijson.Field
+	Status            apijson.Field
+	UpdatedAt         apijson.Field
+	BillingCurrency   apijson.Field
+	CustomerEmail     apijson.Field
+	CustomerID        apijson.Field
+	CustomerName      apijson.Field
+	Metadata          apijson.Field
+	PaymentID         apijson.Field
+	PaymentStatus     apijson.Field
+	raw               string
+	ExtraFields       map[string]apijson.Field
+}
+
+func (r *CheckoutSessionUpdatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionUpdatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionUpdatedWebhookEventDataBillingAddress struct {
+	City string `json:"city" api:"nullable"`
+	// ISO country code alpha2 variant
+	Country CountryCode                                              `json:"country" api:"nullable"`
+	State   string                                                   `json:"state" api:"nullable"`
+	Street  string                                                   `json:"street" api:"nullable"`
+	Zipcode string                                                   `json:"zipcode" api:"nullable"`
+	JSON    checkoutSessionUpdatedWebhookEventDataBillingAddressJSON `json:"-"`
+}
+
+// checkoutSessionUpdatedWebhookEventDataBillingAddressJSON contains the JSON
+// metadata for the struct [CheckoutSessionUpdatedWebhookEventDataBillingAddress]
+type checkoutSessionUpdatedWebhookEventDataBillingAddressJSON struct {
+	City        apijson.Field
+	Country     apijson.Field
+	State       apijson.Field
+	Street      apijson.Field
+	Zipcode     apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionUpdatedWebhookEventDataBillingAddress) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionUpdatedWebhookEventDataBillingAddressJSON) RawJSON() string {
+	return r.raw
+}
+
+// The source of a checkout session.
+type CheckoutSessionUpdatedWebhookEventDataOrigin string
+
+const (
+	CheckoutSessionUpdatedWebhookEventDataOriginMerchant CheckoutSessionUpdatedWebhookEventDataOrigin = "merchant"
+	CheckoutSessionUpdatedWebhookEventDataOriginRecovery CheckoutSessionUpdatedWebhookEventDataOrigin = "recovery"
+	CheckoutSessionUpdatedWebhookEventDataOriginDunning  CheckoutSessionUpdatedWebhookEventDataOrigin = "dunning"
+)
+
+func (r CheckoutSessionUpdatedWebhookEventDataOrigin) IsKnown() bool {
+	switch r {
+	case CheckoutSessionUpdatedWebhookEventDataOriginMerchant, CheckoutSessionUpdatedWebhookEventDataOriginRecovery, CheckoutSessionUpdatedWebhookEventDataOriginDunning:
+		return true
+	}
+	return false
+}
+
+// One product line of a checkout session.
+type CheckoutSessionUpdatedWebhookEventDataProductCart struct {
+	ProductID string `json:"product_id" api:"required"`
+	Quantity  int64  `json:"quantity" api:"required"`
+	// The amount that the merchant set for a pay-what-you-want product.
+	Amount int64                                                 `json:"amount" api:"nullable"`
+	JSON   checkoutSessionUpdatedWebhookEventDataProductCartJSON `json:"-"`
+}
+
+// checkoutSessionUpdatedWebhookEventDataProductCartJSON contains the JSON metadata
+// for the struct [CheckoutSessionUpdatedWebhookEventDataProductCart]
+type checkoutSessionUpdatedWebhookEventDataProductCartJSON struct {
+	ProductID   apijson.Field
+	Quantity    apijson.Field
+	Amount      apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CheckoutSessionUpdatedWebhookEventDataProductCart) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionUpdatedWebhookEventDataProductCartJSON) RawJSON() string {
+	return r.raw
+}
+
+type CheckoutSessionUpdatedWebhookEventDataSessionType string
+
+const (
+	CheckoutSessionUpdatedWebhookEventDataSessionTypeOneTime      CheckoutSessionUpdatedWebhookEventDataSessionType = "one_time"
+	CheckoutSessionUpdatedWebhookEventDataSessionTypeSubscription CheckoutSessionUpdatedWebhookEventDataSessionType = "subscription"
+)
+
+func (r CheckoutSessionUpdatedWebhookEventDataSessionType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionUpdatedWebhookEventDataSessionTypeOneTime, CheckoutSessionUpdatedWebhookEventDataSessionTypeSubscription:
+		return true
+	}
+	return false
+}
+
+// The state of a checkout session for a webhook.
+type CheckoutSessionUpdatedWebhookEventDataStatus string
+
+const (
+	CheckoutSessionUpdatedWebhookEventDataStatusOpen    CheckoutSessionUpdatedWebhookEventDataStatus = "open"
+	CheckoutSessionUpdatedWebhookEventDataStatusPaid    CheckoutSessionUpdatedWebhookEventDataStatus = "paid"
+	CheckoutSessionUpdatedWebhookEventDataStatusExpired CheckoutSessionUpdatedWebhookEventDataStatus = "expired"
+)
+
+func (r CheckoutSessionUpdatedWebhookEventDataStatus) IsKnown() bool {
+	switch r {
+	case CheckoutSessionUpdatedWebhookEventDataStatusOpen, CheckoutSessionUpdatedWebhookEventDataStatusPaid, CheckoutSessionUpdatedWebhookEventDataStatusExpired:
+		return true
+	}
+	return false
+}
+
+// The event type
+type CheckoutSessionUpdatedWebhookEventType string
+
+const (
+	CheckoutSessionUpdatedWebhookEventTypeCheckoutSessionUpdated CheckoutSessionUpdatedWebhookEventType = "checkout_session.updated"
+)
+
+func (r CheckoutSessionUpdatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CheckoutSessionUpdatedWebhookEventTypeCheckoutSessionUpdated:
+		return true
+	}
+	return false
+}
+
 type CreditAddedWebhookEvent struct {
 	// The business identifier
 	BusinessID string `json:"business_id" api:"required"`
@@ -1231,6 +1879,326 @@ const (
 func (r CreditRolloverForfeitedWebhookEventType) IsKnown() bool {
 	switch r {
 	case CreditRolloverForfeitedWebhookEventTypeCreditRolloverForfeited:
+		return true
+	}
+	return false
+}
+
+type CustomerCreatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string   `json:"business_id" api:"required"`
+	Data       Customer `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CustomerCreatedWebhookEventType `json:"type" api:"required"`
+	JSON customerCreatedWebhookEventJSON `json:"-"`
+}
+
+// customerCreatedWebhookEventJSON contains the JSON metadata for the struct
+// [CustomerCreatedWebhookEvent]
+type customerCreatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CustomerCreatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r customerCreatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CustomerCreatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CustomerCreatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The event type
+type CustomerCreatedWebhookEventType string
+
+const (
+	CustomerCreatedWebhookEventTypeCustomerCreated CustomerCreatedWebhookEventType = "customer.created"
+)
+
+func (r CustomerCreatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CustomerCreatedWebhookEventTypeCustomerCreated:
+		return true
+	}
+	return false
+}
+
+type CustomerUpdatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string   `json:"business_id" api:"required"`
+	Data       Customer `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type CustomerUpdatedWebhookEventType `json:"type" api:"required"`
+	JSON customerUpdatedWebhookEventJSON `json:"-"`
+}
+
+// customerUpdatedWebhookEventJSON contains the JSON metadata for the struct
+// [CustomerUpdatedWebhookEvent]
+type customerUpdatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *CustomerUpdatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r customerUpdatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r CustomerUpdatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r CustomerUpdatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// The event type
+type CustomerUpdatedWebhookEventType string
+
+const (
+	CustomerUpdatedWebhookEventTypeCustomerUpdated CustomerUpdatedWebhookEventType = "customer.updated"
+)
+
+func (r CustomerUpdatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case CustomerUpdatedWebhookEventTypeCustomerUpdated:
+		return true
+	}
+	return false
+}
+
+type DiscountCreatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// A discount, with `deleted_at`. A deleted discount still loads.
+	Data DiscountCreatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type DiscountCreatedWebhookEventType `json:"type" api:"required"`
+	JSON discountCreatedWebhookEventJSON `json:"-"`
+}
+
+// discountCreatedWebhookEventJSON contains the JSON metadata for the struct
+// [DiscountCreatedWebhookEvent]
+type discountCreatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountCreatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountCreatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r DiscountCreatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r DiscountCreatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// A discount, with `deleted_at`. A deleted discount still loads.
+type DiscountCreatedWebhookEventData struct {
+	// The time when the merchant deleted the discount. Null for a live discount.
+	DeletedAt time.Time                           `json:"deleted_at" api:"nullable" format:"date-time"`
+	JSON      discountCreatedWebhookEventDataJSON `json:"-"`
+	Discount
+}
+
+// discountCreatedWebhookEventDataJSON contains the JSON metadata for the struct
+// [DiscountCreatedWebhookEventData]
+type discountCreatedWebhookEventDataJSON struct {
+	DeletedAt   apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountCreatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountCreatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type DiscountCreatedWebhookEventType string
+
+const (
+	DiscountCreatedWebhookEventTypeDiscountCreated DiscountCreatedWebhookEventType = "discount.created"
+)
+
+func (r DiscountCreatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case DiscountCreatedWebhookEventTypeDiscountCreated:
+		return true
+	}
+	return false
+}
+
+type DiscountDeletedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// A discount, with `deleted_at`. A deleted discount still loads.
+	Data DiscountDeletedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type DiscountDeletedWebhookEventType `json:"type" api:"required"`
+	JSON discountDeletedWebhookEventJSON `json:"-"`
+}
+
+// discountDeletedWebhookEventJSON contains the JSON metadata for the struct
+// [DiscountDeletedWebhookEvent]
+type discountDeletedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountDeletedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountDeletedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r DiscountDeletedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r DiscountDeletedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// A discount, with `deleted_at`. A deleted discount still loads.
+type DiscountDeletedWebhookEventData struct {
+	// The time when the merchant deleted the discount. Null for a live discount.
+	DeletedAt time.Time                           `json:"deleted_at" api:"nullable" format:"date-time"`
+	JSON      discountDeletedWebhookEventDataJSON `json:"-"`
+	Discount
+}
+
+// discountDeletedWebhookEventDataJSON contains the JSON metadata for the struct
+// [DiscountDeletedWebhookEventData]
+type discountDeletedWebhookEventDataJSON struct {
+	DeletedAt   apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountDeletedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountDeletedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type DiscountDeletedWebhookEventType string
+
+const (
+	DiscountDeletedWebhookEventTypeDiscountDeleted DiscountDeletedWebhookEventType = "discount.deleted"
+)
+
+func (r DiscountDeletedWebhookEventType) IsKnown() bool {
+	switch r {
+	case DiscountDeletedWebhookEventTypeDiscountDeleted:
+		return true
+	}
+	return false
+}
+
+type DiscountUpdatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// A discount, with `deleted_at`. A deleted discount still loads.
+	Data DiscountUpdatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type DiscountUpdatedWebhookEventType `json:"type" api:"required"`
+	JSON discountUpdatedWebhookEventJSON `json:"-"`
+}
+
+// discountUpdatedWebhookEventJSON contains the JSON metadata for the struct
+// [DiscountUpdatedWebhookEvent]
+type discountUpdatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountUpdatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountUpdatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r DiscountUpdatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r DiscountUpdatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// A discount, with `deleted_at`. A deleted discount still loads.
+type DiscountUpdatedWebhookEventData struct {
+	// The time when the merchant deleted the discount. Null for a live discount.
+	DeletedAt time.Time                           `json:"deleted_at" api:"nullable" format:"date-time"`
+	JSON      discountUpdatedWebhookEventDataJSON `json:"-"`
+	Discount
+}
+
+// discountUpdatedWebhookEventDataJSON contains the JSON metadata for the struct
+// [DiscountUpdatedWebhookEventData]
+type discountUpdatedWebhookEventDataJSON struct {
+	DeletedAt   apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountUpdatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountUpdatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type DiscountUpdatedWebhookEventType string
+
+const (
+	DiscountUpdatedWebhookEventTypeDiscountUpdated DiscountUpdatedWebhookEventType = "discount.updated"
+)
+
+func (r DiscountUpdatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case DiscountUpdatedWebhookEventTypeDiscountUpdated:
 		return true
 	}
 	return false
@@ -3375,6 +4343,154 @@ func (r PayoutSuccessWebhookEventType) IsKnown() bool {
 	return false
 }
 
+type ProductCreatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// A product, with `is_archived`. An archived product still loads.
+	Data ProductCreatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type ProductCreatedWebhookEventType `json:"type" api:"required"`
+	JSON productCreatedWebhookEventJSON `json:"-"`
+}
+
+// productCreatedWebhookEventJSON contains the JSON metadata for the struct
+// [ProductCreatedWebhookEvent]
+type productCreatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProductCreatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productCreatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r ProductCreatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r ProductCreatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// A product, with `is_archived`. An archived product still loads.
+type ProductCreatedWebhookEventData struct {
+	// `true` when the merchant archived the product.
+	IsArchived bool                               `json:"is_archived" api:"required"`
+	JSON       productCreatedWebhookEventDataJSON `json:"-"`
+	Product
+}
+
+// productCreatedWebhookEventDataJSON contains the JSON metadata for the struct
+// [ProductCreatedWebhookEventData]
+type productCreatedWebhookEventDataJSON struct {
+	IsArchived  apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProductCreatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productCreatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type ProductCreatedWebhookEventType string
+
+const (
+	ProductCreatedWebhookEventTypeProductCreated ProductCreatedWebhookEventType = "product.created"
+)
+
+func (r ProductCreatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case ProductCreatedWebhookEventTypeProductCreated:
+		return true
+	}
+	return false
+}
+
+type ProductUpdatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// A product, with `is_archived`. An archived product still loads.
+	Data ProductUpdatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type ProductUpdatedWebhookEventType `json:"type" api:"required"`
+	JSON productUpdatedWebhookEventJSON `json:"-"`
+}
+
+// productUpdatedWebhookEventJSON contains the JSON metadata for the struct
+// [ProductUpdatedWebhookEvent]
+type productUpdatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProductUpdatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productUpdatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r ProductUpdatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r ProductUpdatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// A product, with `is_archived`. An archived product still loads.
+type ProductUpdatedWebhookEventData struct {
+	// `true` when the merchant archived the product.
+	IsArchived bool                               `json:"is_archived" api:"required"`
+	JSON       productUpdatedWebhookEventDataJSON `json:"-"`
+	Product
+}
+
+// productUpdatedWebhookEventDataJSON contains the JSON metadata for the struct
+// [ProductUpdatedWebhookEventData]
+type productUpdatedWebhookEventDataJSON struct {
+	IsArchived  apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProductUpdatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productUpdatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type ProductUpdatedWebhookEventType string
+
+const (
+	ProductUpdatedWebhookEventTypeProductUpdated ProductUpdatedWebhookEventType = "product.updated"
+)
+
+func (r ProductUpdatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case ProductUpdatedWebhookEventTypeProductUpdated:
+		return true
+	}
+	return false
+}
+
 type RefundFailedWebhookEvent struct {
 	// The business identifier
 	BusinessID string `json:"business_id" api:"required"`
@@ -4247,6 +5363,92 @@ func (r SubscriptionPlanChangedWebhookEventType) IsKnown() bool {
 	return false
 }
 
+type SubscriptionReactivatedWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// Subscription payload sent on a webhook. It carries every field of
+	// `SubscriptionResponse`, plus the grace-period deadline.
+	Data SubscriptionReactivatedWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type SubscriptionReactivatedWebhookEventType `json:"type" api:"required"`
+	JSON subscriptionReactivatedWebhookEventJSON `json:"-"`
+}
+
+// subscriptionReactivatedWebhookEventJSON contains the JSON metadata for the
+// struct [SubscriptionReactivatedWebhookEvent]
+type subscriptionReactivatedWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *SubscriptionReactivatedWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionReactivatedWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r SubscriptionReactivatedWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r SubscriptionReactivatedWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// Subscription payload sent on a webhook. It carries every field of
+// `SubscriptionResponse`, plus the grace-period deadline.
+type SubscriptionReactivatedWebhookEventData struct {
+	// Time when the grace period ends. The subscription moves to `on_hold` or to
+	// `cancelled` at this time.
+	//
+	// Read in the same query as the rest of the payload, so it always comes from the
+	// row snapshot that produced `status`. It is set whenever the subscription sits in
+	// a window at that moment. A delayed event of another type therefore carries the
+	// deadline too, next to a `past_due` status.
+	PastDueEndsAt time.Time `json:"past_due_ends_at" api:"nullable" format:"date-time"`
+	// Identifier of the payment that caused this event. It is set only for
+	// `subscription.renewed`. It is null for all other subscription events.
+	PaymentID string                                      `json:"payment_id" api:"nullable"`
+	JSON      subscriptionReactivatedWebhookEventDataJSON `json:"-"`
+	Subscription
+}
+
+// subscriptionReactivatedWebhookEventDataJSON contains the JSON metadata for the
+// struct [SubscriptionReactivatedWebhookEventData]
+type subscriptionReactivatedWebhookEventDataJSON struct {
+	PastDueEndsAt apijson.Field
+	PaymentID     apijson.Field
+	raw           string
+	ExtraFields   map[string]apijson.Field
+}
+
+func (r *SubscriptionReactivatedWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionReactivatedWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type SubscriptionReactivatedWebhookEventType string
+
+const (
+	SubscriptionReactivatedWebhookEventTypeSubscriptionReactivated SubscriptionReactivatedWebhookEventType = "subscription.reactivated"
+)
+
+func (r SubscriptionReactivatedWebhookEventType) IsKnown() bool {
+	switch r {
+	case SubscriptionReactivatedWebhookEventTypeSubscriptionReactivated:
+		return true
+	}
+	return false
+}
+
 type SubscriptionRenewedWebhookEvent struct {
 	// The business identifier
 	BusinessID string `json:"business_id" api:"required"`
@@ -4414,6 +5616,92 @@ const (
 func (r SubscriptionUnpausedWebhookEventType) IsKnown() bool {
 	switch r {
 	case SubscriptionUnpausedWebhookEventTypeSubscriptionUnpaused:
+		return true
+	}
+	return false
+}
+
+type SubscriptionUpcomingResumeWebhookEvent struct {
+	// The business identifier
+	BusinessID string `json:"business_id" api:"required"`
+	// Subscription payload sent on a webhook. It carries every field of
+	// `SubscriptionResponse`, plus the grace-period deadline.
+	Data SubscriptionUpcomingResumeWebhookEventData `json:"data" api:"required"`
+	// The timestamp of when the event occurred
+	Timestamp time.Time `json:"timestamp" api:"required" format:"date-time"`
+	// The event type
+	Type SubscriptionUpcomingResumeWebhookEventType `json:"type" api:"required"`
+	JSON subscriptionUpcomingResumeWebhookEventJSON `json:"-"`
+}
+
+// subscriptionUpcomingResumeWebhookEventJSON contains the JSON metadata for the
+// struct [SubscriptionUpcomingResumeWebhookEvent]
+type subscriptionUpcomingResumeWebhookEventJSON struct {
+	BusinessID  apijson.Field
+	Data        apijson.Field
+	Timestamp   apijson.Field
+	Type        apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *SubscriptionUpcomingResumeWebhookEvent) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionUpcomingResumeWebhookEventJSON) RawJSON() string {
+	return r.raw
+}
+
+func (r SubscriptionUpcomingResumeWebhookEvent) implementsUnsafeUnwrapWebhookEvent() {}
+
+func (r SubscriptionUpcomingResumeWebhookEvent) implementsUnwrapWebhookEvent() {}
+
+// Subscription payload sent on a webhook. It carries every field of
+// `SubscriptionResponse`, plus the grace-period deadline.
+type SubscriptionUpcomingResumeWebhookEventData struct {
+	// Time when the grace period ends. The subscription moves to `on_hold` or to
+	// `cancelled` at this time.
+	//
+	// Read in the same query as the rest of the payload, so it always comes from the
+	// row snapshot that produced `status`. It is set whenever the subscription sits in
+	// a window at that moment. A delayed event of another type therefore carries the
+	// deadline too, next to a `past_due` status.
+	PastDueEndsAt time.Time `json:"past_due_ends_at" api:"nullable" format:"date-time"`
+	// Identifier of the payment that caused this event. It is set only for
+	// `subscription.renewed`. It is null for all other subscription events.
+	PaymentID string                                         `json:"payment_id" api:"nullable"`
+	JSON      subscriptionUpcomingResumeWebhookEventDataJSON `json:"-"`
+	Subscription
+}
+
+// subscriptionUpcomingResumeWebhookEventDataJSON contains the JSON metadata for
+// the struct [SubscriptionUpcomingResumeWebhookEventData]
+type subscriptionUpcomingResumeWebhookEventDataJSON struct {
+	PastDueEndsAt apijson.Field
+	PaymentID     apijson.Field
+	raw           string
+	ExtraFields   map[string]apijson.Field
+}
+
+func (r *SubscriptionUpcomingResumeWebhookEventData) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r subscriptionUpcomingResumeWebhookEventDataJSON) RawJSON() string {
+	return r.raw
+}
+
+// The event type
+type SubscriptionUpcomingResumeWebhookEventType string
+
+const (
+	SubscriptionUpcomingResumeWebhookEventTypeSubscriptionUpcomingResume SubscriptionUpcomingResumeWebhookEventType = "subscription.upcoming_resume"
+)
+
+func (r SubscriptionUpcomingResumeWebhookEventType) IsKnown() bool {
+	switch r {
+	case SubscriptionUpcomingResumeWebhookEventTypeSubscriptionUpcomingResume:
 		return true
 	}
 	return false
@@ -4597,20 +5885,29 @@ type UnsafeUnwrapWebhookEvent struct {
 	// This field can have the runtime type of
 	// [AbandonedCheckoutDetectedWebhookEventData],
 	// [AbandonedCheckoutRecoveredWebhookEventData],
-	// [CheckoutSessionBlockedWebhookEventData], [CreditLedgerEntry],
+	// [CheckoutSessionBlockedWebhookEventData],
+	// [CheckoutSessionCreatedWebhookEventData],
+	// [CheckoutSessionExpiredWebhookEventData],
+	// [CheckoutSessionUpdatedWebhookEventData], [CreditLedgerEntry],
 	// [CreditAutoTopUpFailedWebhookEventData],
 	// [CreditAutoTopUpSucceededWebhookEventData], [CreditBalanceLowWebhookEventData],
-	// [Dispute], [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
+	// [Customer], [DiscountCreatedWebhookEventData],
+	// [DiscountDeletedWebhookEventData], [DiscountUpdatedWebhookEventData], [Dispute],
+	// [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
 	// [EntitlementGrant], [Invoice], [LicenseKey], [Payment],
 	// [PayoutCreatedWebhookEventData], [PayoutFailedWebhookEventData],
 	// [PayoutInProgressWebhookEventData], [PayoutOnHoldWebhookEventData],
-	// [PayoutSuccessWebhookEventData], [Refund], [SubscriptionActiveWebhookEventData],
-	// [SubscriptionCancelledWebhookEventData], [SubscriptionExpiredWebhookEventData],
-	// [SubscriptionFailedWebhookEventData], [SubscriptionOnHoldWebhookEventData],
-	// [SubscriptionPastDueWebhookEventData], [SubscriptionPausedWebhookEventData],
+	// [PayoutSuccessWebhookEventData], [ProductCreatedWebhookEventData],
+	// [ProductUpdatedWebhookEventData], [Refund],
+	// [SubscriptionActiveWebhookEventData], [SubscriptionCancelledWebhookEventData],
+	// [SubscriptionExpiredWebhookEventData], [SubscriptionFailedWebhookEventData],
+	// [SubscriptionOnHoldWebhookEventData], [SubscriptionPastDueWebhookEventData],
+	// [SubscriptionPausedWebhookEventData],
 	// [SubscriptionPaymentMethodInactiveWebhookEventData],
 	// [SubscriptionPlanChangedWebhookEventData],
+	// [SubscriptionReactivatedWebhookEventData],
 	// [SubscriptionRenewedWebhookEventData], [SubscriptionUnpausedWebhookEventData],
+	// [SubscriptionUpcomingResumeWebhookEventData],
 	// [SubscriptionUpdatePaymentMethodWebhookEventData],
 	// [SubscriptionUpdatedWebhookEventData].
 	Data interface{} `json:"data" api:"required"`
@@ -4651,12 +5948,16 @@ func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
-// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
-// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
-// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
-// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
-// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
-// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [CheckoutSessionCreatedWebhookEvent], [CheckoutSessionExpiredWebhookEvent],
+// [CheckoutSessionUpdatedWebhookEvent], [CreditAddedWebhookEvent],
+// [CreditAutoTopUpFailedWebhookEvent], [CreditAutoTopUpSucceededWebhookEvent],
+// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
+// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
+// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
+// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
+// [CustomerCreatedWebhookEvent], [CustomerUpdatedWebhookEvent],
+// [DiscountCreatedWebhookEvent], [DiscountDeletedWebhookEvent],
+// [DiscountUpdatedWebhookEvent], [DisputeAcceptedWebhookEvent],
 // [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
 // [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
 // [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
@@ -4672,14 +5973,16 @@ func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
 // [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
 // [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [ProductCreatedWebhookEvent], [ProductUpdatedWebhookEvent],
 // [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
 // [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
 // [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
 // [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
 // [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
-// [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
-// [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionPlanChangedWebhookEvent], [SubscriptionReactivatedWebhookEvent],
+// [SubscriptionRenewedWebhookEvent], [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionUpcomingResumeWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent],
 // [SubscriptionUpdatedWebhookEvent].
 func (r UnsafeUnwrapWebhookEvent) AsUnion() UnsafeUnwrapWebhookEventUnion {
@@ -4688,12 +5991,16 @@ func (r UnsafeUnwrapWebhookEvent) AsUnion() UnsafeUnwrapWebhookEventUnion {
 
 // Union satisfied by [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
-// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
-// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
-// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
-// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
-// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
-// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [CheckoutSessionCreatedWebhookEvent], [CheckoutSessionExpiredWebhookEvent],
+// [CheckoutSessionUpdatedWebhookEvent], [CreditAddedWebhookEvent],
+// [CreditAutoTopUpFailedWebhookEvent], [CreditAutoTopUpSucceededWebhookEvent],
+// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
+// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
+// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
+// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
+// [CustomerCreatedWebhookEvent], [CustomerUpdatedWebhookEvent],
+// [DiscountCreatedWebhookEvent], [DiscountDeletedWebhookEvent],
+// [DiscountUpdatedWebhookEvent], [DisputeAcceptedWebhookEvent],
 // [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
 // [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
 // [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
@@ -4709,14 +6016,16 @@ func (r UnsafeUnwrapWebhookEvent) AsUnion() UnsafeUnwrapWebhookEventUnion {
 // [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
 // [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
 // [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [ProductCreatedWebhookEvent], [ProductUpdatedWebhookEvent],
 // [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
 // [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
 // [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
 // [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
 // [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
-// [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
-// [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionPlanChangedWebhookEvent], [SubscriptionReactivatedWebhookEvent],
+// [SubscriptionRenewedWebhookEvent], [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionUpcomingResumeWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent] or
 // [SubscriptionUpdatedWebhookEvent].
 type UnsafeUnwrapWebhookEventUnion interface {
@@ -4741,6 +6050,21 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CheckoutSessionBlockedWebhookEvent{}),
 			DiscriminatorValue: "checkout_session.blocked",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionCreatedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionExpiredWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.expired",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionUpdatedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.updated",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -4796,6 +6120,31 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CreditRolloverForfeitedWebhookEvent{}),
 			DiscriminatorValue: "credit.rollover_forfeited",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CustomerCreatedWebhookEvent{}),
+			DiscriminatorValue: "customer.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CustomerUpdatedWebhookEvent{}),
+			DiscriminatorValue: "customer.updated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountCreatedWebhookEvent{}),
+			DiscriminatorValue: "discount.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountDeletedWebhookEvent{}),
+			DiscriminatorValue: "discount.deleted",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountUpdatedWebhookEvent{}),
+			DiscriminatorValue: "discount.updated",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -4954,6 +6303,16 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(ProductCreatedWebhookEvent{}),
+			DiscriminatorValue: "product.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(ProductUpdatedWebhookEvent{}),
+			DiscriminatorValue: "product.updated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(RefundFailedWebhookEvent{}),
 			DiscriminatorValue: "refund.failed",
 		},
@@ -5009,6 +6368,11 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionReactivatedWebhookEvent{}),
+			DiscriminatorValue: "subscription.reactivated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionRenewedWebhookEvent{}),
 			DiscriminatorValue: "subscription.renewed",
 		},
@@ -5016,6 +6380,11 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionUnpausedWebhookEvent{}),
 			DiscriminatorValue: "subscription.unpaused",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionUpcomingResumeWebhookEvent{}),
+			DiscriminatorValue: "subscription.upcoming_resume",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -5037,6 +6406,9 @@ const (
 	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected         UnsafeUnwrapWebhookEventType = "abandoned_checkout.detected"
 	UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnsafeUnwrapWebhookEventType = "abandoned_checkout.recovered"
 	UnsafeUnwrapWebhookEventTypeCheckoutSessionBlocked            UnsafeUnwrapWebhookEventType = "checkout_session.blocked"
+	UnsafeUnwrapWebhookEventTypeCheckoutSessionCreated            UnsafeUnwrapWebhookEventType = "checkout_session.created"
+	UnsafeUnwrapWebhookEventTypeCheckoutSessionExpired            UnsafeUnwrapWebhookEventType = "checkout_session.expired"
+	UnsafeUnwrapWebhookEventTypeCheckoutSessionUpdated            UnsafeUnwrapWebhookEventType = "checkout_session.updated"
 	UnsafeUnwrapWebhookEventTypeCreditAdded                       UnsafeUnwrapWebhookEventType = "credit.added"
 	UnsafeUnwrapWebhookEventTypeCreditAutoTopUpFailed             UnsafeUnwrapWebhookEventType = "credit.auto_top_up.failed"
 	UnsafeUnwrapWebhookEventTypeCreditAutoTopUpSucceeded          UnsafeUnwrapWebhookEventType = "credit.auto_top_up.succeeded"
@@ -5048,6 +6420,11 @@ const (
 	UnsafeUnwrapWebhookEventTypeCreditOverageReset                UnsafeUnwrapWebhookEventType = "credit.overage_reset"
 	UnsafeUnwrapWebhookEventTypeCreditRolledOver                  UnsafeUnwrapWebhookEventType = "credit.rolled_over"
 	UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited           UnsafeUnwrapWebhookEventType = "credit.rollover_forfeited"
+	UnsafeUnwrapWebhookEventTypeCustomerCreated                   UnsafeUnwrapWebhookEventType = "customer.created"
+	UnsafeUnwrapWebhookEventTypeCustomerUpdated                   UnsafeUnwrapWebhookEventType = "customer.updated"
+	UnsafeUnwrapWebhookEventTypeDiscountCreated                   UnsafeUnwrapWebhookEventType = "discount.created"
+	UnsafeUnwrapWebhookEventTypeDiscountDeleted                   UnsafeUnwrapWebhookEventType = "discount.deleted"
+	UnsafeUnwrapWebhookEventTypeDiscountUpdated                   UnsafeUnwrapWebhookEventType = "discount.updated"
 	UnsafeUnwrapWebhookEventTypeDisputeAccepted                   UnsafeUnwrapWebhookEventType = "dispute.accepted"
 	UnsafeUnwrapWebhookEventTypeDisputeCancelled                  UnsafeUnwrapWebhookEventType = "dispute.cancelled"
 	UnsafeUnwrapWebhookEventTypeDisputeChallenged                 UnsafeUnwrapWebhookEventType = "dispute.challenged"
@@ -5079,6 +6456,8 @@ const (
 	UnsafeUnwrapWebhookEventTypePayoutInProgress                  UnsafeUnwrapWebhookEventType = "payout.in_progress"
 	UnsafeUnwrapWebhookEventTypePayoutOnHold                      UnsafeUnwrapWebhookEventType = "payout.on_hold"
 	UnsafeUnwrapWebhookEventTypePayoutSuccess                     UnsafeUnwrapWebhookEventType = "payout.success"
+	UnsafeUnwrapWebhookEventTypeProductCreated                    UnsafeUnwrapWebhookEventType = "product.created"
+	UnsafeUnwrapWebhookEventTypeProductUpdated                    UnsafeUnwrapWebhookEventType = "product.updated"
 	UnsafeUnwrapWebhookEventTypeRefundFailed                      UnsafeUnwrapWebhookEventType = "refund.failed"
 	UnsafeUnwrapWebhookEventTypeRefundSucceeded                   UnsafeUnwrapWebhookEventType = "refund.succeeded"
 	UnsafeUnwrapWebhookEventTypeSubscriptionActive                UnsafeUnwrapWebhookEventType = "subscription.active"
@@ -5090,15 +6469,17 @@ const (
 	UnsafeUnwrapWebhookEventTypeSubscriptionPaused                UnsafeUnwrapWebhookEventType = "subscription.paused"
 	UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive UnsafeUnwrapWebhookEventType = "subscription.payment_method_inactive"
 	UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged           UnsafeUnwrapWebhookEventType = "subscription.plan_changed"
+	UnsafeUnwrapWebhookEventTypeSubscriptionReactivated           UnsafeUnwrapWebhookEventType = "subscription.reactivated"
 	UnsafeUnwrapWebhookEventTypeSubscriptionRenewed               UnsafeUnwrapWebhookEventType = "subscription.renewed"
 	UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused              UnsafeUnwrapWebhookEventType = "subscription.unpaused"
+	UnsafeUnwrapWebhookEventTypeSubscriptionUpcomingResume        UnsafeUnwrapWebhookEventType = "subscription.upcoming_resume"
 	UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod   UnsafeUnwrapWebhookEventType = "subscription.update_payment_method"
 	UnsafeUnwrapWebhookEventTypeSubscriptionUpdated               UnsafeUnwrapWebhookEventType = "subscription.updated"
 )
 
 func (r UnsafeUnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCheckoutSessionBlocked, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpFailed, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnsafeUnwrapWebhookEventTypeAbandonedCheckoutDetected, UnsafeUnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnsafeUnwrapWebhookEventTypeCheckoutSessionBlocked, UnsafeUnwrapWebhookEventTypeCheckoutSessionCreated, UnsafeUnwrapWebhookEventTypeCheckoutSessionExpired, UnsafeUnwrapWebhookEventTypeCheckoutSessionUpdated, UnsafeUnwrapWebhookEventTypeCreditAdded, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpFailed, UnsafeUnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnsafeUnwrapWebhookEventTypeCreditBalanceLow, UnsafeUnwrapWebhookEventTypeCreditDeducted, UnsafeUnwrapWebhookEventTypeCreditExpired, UnsafeUnwrapWebhookEventTypeCreditManualAdjustment, UnsafeUnwrapWebhookEventTypeCreditOverageCharged, UnsafeUnwrapWebhookEventTypeCreditOverageReset, UnsafeUnwrapWebhookEventTypeCreditRolledOver, UnsafeUnwrapWebhookEventTypeCreditRolloverForfeited, UnsafeUnwrapWebhookEventTypeCustomerCreated, UnsafeUnwrapWebhookEventTypeCustomerUpdated, UnsafeUnwrapWebhookEventTypeDiscountCreated, UnsafeUnwrapWebhookEventTypeDiscountDeleted, UnsafeUnwrapWebhookEventTypeDiscountUpdated, UnsafeUnwrapWebhookEventTypeDisputeAccepted, UnsafeUnwrapWebhookEventTypeDisputeCancelled, UnsafeUnwrapWebhookEventTypeDisputeChallenged, UnsafeUnwrapWebhookEventTypeDisputeExpired, UnsafeUnwrapWebhookEventTypeDisputeLost, UnsafeUnwrapWebhookEventTypeDisputeOpened, UnsafeUnwrapWebhookEventTypeDisputeWon, UnsafeUnwrapWebhookEventTypeDunningRecovered, UnsafeUnwrapWebhookEventTypeDunningStarted, UnsafeUnwrapWebhookEventTypeEntitlementGrantCreated, UnsafeUnwrapWebhookEventTypeEntitlementGrantDelivered, UnsafeUnwrapWebhookEventTypeEntitlementGrantFailed, UnsafeUnwrapWebhookEventTypeEntitlementGrantRevoked, UnsafeUnwrapWebhookEventTypeInvoiceFinalized, UnsafeUnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnsafeUnwrapWebhookEventTypeInvoicePaid, UnsafeUnwrapWebhookEventTypeInvoicePastDue, UnsafeUnwrapWebhookEventTypeInvoicePaymentFailed, UnsafeUnwrapWebhookEventTypeInvoiceReopened, UnsafeUnwrapWebhookEventTypeInvoiceSent, UnsafeUnwrapWebhookEventTypeInvoiceVoided, UnsafeUnwrapWebhookEventTypeLicenseKeyCreated, UnsafeUnwrapWebhookEventTypePaymentCancelled, UnsafeUnwrapWebhookEventTypePaymentFailed, UnsafeUnwrapWebhookEventTypePaymentProcessing, UnsafeUnwrapWebhookEventTypePaymentSucceeded, UnsafeUnwrapWebhookEventTypePayoutCreated, UnsafeUnwrapWebhookEventTypePayoutFailed, UnsafeUnwrapWebhookEventTypePayoutInProgress, UnsafeUnwrapWebhookEventTypePayoutOnHold, UnsafeUnwrapWebhookEventTypePayoutSuccess, UnsafeUnwrapWebhookEventTypeProductCreated, UnsafeUnwrapWebhookEventTypeProductUpdated, UnsafeUnwrapWebhookEventTypeRefundFailed, UnsafeUnwrapWebhookEventTypeRefundSucceeded, UnsafeUnwrapWebhookEventTypeSubscriptionActive, UnsafeUnwrapWebhookEventTypeSubscriptionCancelled, UnsafeUnwrapWebhookEventTypeSubscriptionExpired, UnsafeUnwrapWebhookEventTypeSubscriptionFailed, UnsafeUnwrapWebhookEventTypeSubscriptionOnHold, UnsafeUnwrapWebhookEventTypeSubscriptionPastDue, UnsafeUnwrapWebhookEventTypeSubscriptionPaused, UnsafeUnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnsafeUnwrapWebhookEventTypeSubscriptionPlanChanged, UnsafeUnwrapWebhookEventTypeSubscriptionReactivated, UnsafeUnwrapWebhookEventTypeSubscriptionRenewed, UnsafeUnwrapWebhookEventTypeSubscriptionUnpaused, UnsafeUnwrapWebhookEventTypeSubscriptionUpcomingResume, UnsafeUnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnsafeUnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false
@@ -5110,20 +6491,29 @@ type UnwrapWebhookEvent struct {
 	// This field can have the runtime type of
 	// [AbandonedCheckoutDetectedWebhookEventData],
 	// [AbandonedCheckoutRecoveredWebhookEventData],
-	// [CheckoutSessionBlockedWebhookEventData], [CreditLedgerEntry],
+	// [CheckoutSessionBlockedWebhookEventData],
+	// [CheckoutSessionCreatedWebhookEventData],
+	// [CheckoutSessionExpiredWebhookEventData],
+	// [CheckoutSessionUpdatedWebhookEventData], [CreditLedgerEntry],
 	// [CreditAutoTopUpFailedWebhookEventData],
 	// [CreditAutoTopUpSucceededWebhookEventData], [CreditBalanceLowWebhookEventData],
-	// [Dispute], [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
+	// [Customer], [DiscountCreatedWebhookEventData],
+	// [DiscountDeletedWebhookEventData], [DiscountUpdatedWebhookEventData], [Dispute],
+	// [DunningRecoveredWebhookEventData], [DunningStartedWebhookEventData],
 	// [EntitlementGrant], [Invoice], [LicenseKey], [Payment],
 	// [PayoutCreatedWebhookEventData], [PayoutFailedWebhookEventData],
 	// [PayoutInProgressWebhookEventData], [PayoutOnHoldWebhookEventData],
-	// [PayoutSuccessWebhookEventData], [Refund], [SubscriptionActiveWebhookEventData],
-	// [SubscriptionCancelledWebhookEventData], [SubscriptionExpiredWebhookEventData],
-	// [SubscriptionFailedWebhookEventData], [SubscriptionOnHoldWebhookEventData],
-	// [SubscriptionPastDueWebhookEventData], [SubscriptionPausedWebhookEventData],
+	// [PayoutSuccessWebhookEventData], [ProductCreatedWebhookEventData],
+	// [ProductUpdatedWebhookEventData], [Refund],
+	// [SubscriptionActiveWebhookEventData], [SubscriptionCancelledWebhookEventData],
+	// [SubscriptionExpiredWebhookEventData], [SubscriptionFailedWebhookEventData],
+	// [SubscriptionOnHoldWebhookEventData], [SubscriptionPastDueWebhookEventData],
+	// [SubscriptionPausedWebhookEventData],
 	// [SubscriptionPaymentMethodInactiveWebhookEventData],
 	// [SubscriptionPlanChangedWebhookEventData],
+	// [SubscriptionReactivatedWebhookEventData],
 	// [SubscriptionRenewedWebhookEventData], [SubscriptionUnpausedWebhookEventData],
+	// [SubscriptionUpcomingResumeWebhookEventData],
 	// [SubscriptionUpdatePaymentMethodWebhookEventData],
 	// [SubscriptionUpdatedWebhookEventData].
 	Data interface{} `json:"data" api:"required"`
@@ -5164,12 +6554,16 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
-// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
-// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
-// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
-// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
-// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
-// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [CheckoutSessionCreatedWebhookEvent], [CheckoutSessionExpiredWebhookEvent],
+// [CheckoutSessionUpdatedWebhookEvent], [CreditAddedWebhookEvent],
+// [CreditAutoTopUpFailedWebhookEvent], [CreditAutoTopUpSucceededWebhookEvent],
+// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
+// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
+// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
+// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
+// [CustomerCreatedWebhookEvent], [CustomerUpdatedWebhookEvent],
+// [DiscountCreatedWebhookEvent], [DiscountDeletedWebhookEvent],
+// [DiscountUpdatedWebhookEvent], [DisputeAcceptedWebhookEvent],
 // [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
 // [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
 // [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
@@ -5185,14 +6579,16 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 // [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
 // [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
 // [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [ProductCreatedWebhookEvent], [ProductUpdatedWebhookEvent],
 // [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
 // [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
 // [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
 // [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
 // [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
-// [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
-// [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionPlanChangedWebhookEvent], [SubscriptionReactivatedWebhookEvent],
+// [SubscriptionRenewedWebhookEvent], [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionUpcomingResumeWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent],
 // [SubscriptionUpdatedWebhookEvent].
 func (r UnwrapWebhookEvent) AsUnion() UnwrapWebhookEventUnion {
@@ -5201,12 +6597,16 @@ func (r UnwrapWebhookEvent) AsUnion() UnwrapWebhookEventUnion {
 
 // Union satisfied by [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
-// [CreditAddedWebhookEvent], [CreditAutoTopUpFailedWebhookEvent],
-// [CreditAutoTopUpSucceededWebhookEvent], [CreditBalanceLowWebhookEvent],
-// [CreditDeductedWebhookEvent], [CreditExpiredWebhookEvent],
-// [CreditManualAdjustmentWebhookEvent], [CreditOverageChargedWebhookEvent],
-// [CreditOverageResetWebhookEvent], [CreditRolledOverWebhookEvent],
-// [CreditRolloverForfeitedWebhookEvent], [DisputeAcceptedWebhookEvent],
+// [CheckoutSessionCreatedWebhookEvent], [CheckoutSessionExpiredWebhookEvent],
+// [CheckoutSessionUpdatedWebhookEvent], [CreditAddedWebhookEvent],
+// [CreditAutoTopUpFailedWebhookEvent], [CreditAutoTopUpSucceededWebhookEvent],
+// [CreditBalanceLowWebhookEvent], [CreditDeductedWebhookEvent],
+// [CreditExpiredWebhookEvent], [CreditManualAdjustmentWebhookEvent],
+// [CreditOverageChargedWebhookEvent], [CreditOverageResetWebhookEvent],
+// [CreditRolledOverWebhookEvent], [CreditRolloverForfeitedWebhookEvent],
+// [CustomerCreatedWebhookEvent], [CustomerUpdatedWebhookEvent],
+// [DiscountCreatedWebhookEvent], [DiscountDeletedWebhookEvent],
+// [DiscountUpdatedWebhookEvent], [DisputeAcceptedWebhookEvent],
 // [DisputeCancelledWebhookEvent], [DisputeChallengedWebhookEvent],
 // [DisputeExpiredWebhookEvent], [DisputeLostWebhookEvent],
 // [DisputeOpenedWebhookEvent], [DisputeWonWebhookEvent],
@@ -5222,14 +6622,16 @@ func (r UnwrapWebhookEvent) AsUnion() UnwrapWebhookEventUnion {
 // [PaymentSucceededWebhookEvent], [PayoutCreatedWebhookEvent],
 // [PayoutFailedWebhookEvent], [PayoutInProgressWebhookEvent],
 // [PayoutOnHoldWebhookEvent], [PayoutSuccessWebhookEvent],
+// [ProductCreatedWebhookEvent], [ProductUpdatedWebhookEvent],
 // [RefundFailedWebhookEvent], [RefundSucceededWebhookEvent],
 // [SubscriptionActiveWebhookEvent], [SubscriptionCancelledWebhookEvent],
 // [SubscriptionExpiredWebhookEvent], [SubscriptionFailedWebhookEvent],
 // [SubscriptionOnHoldWebhookEvent], [SubscriptionPastDueWebhookEvent],
 // [SubscriptionPausedWebhookEvent],
 // [SubscriptionPaymentMethodInactiveWebhookEvent],
-// [SubscriptionPlanChangedWebhookEvent], [SubscriptionRenewedWebhookEvent],
-// [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionPlanChangedWebhookEvent], [SubscriptionReactivatedWebhookEvent],
+// [SubscriptionRenewedWebhookEvent], [SubscriptionUnpausedWebhookEvent],
+// [SubscriptionUpcomingResumeWebhookEvent],
 // [SubscriptionUpdatePaymentMethodWebhookEvent] or
 // [SubscriptionUpdatedWebhookEvent].
 type UnwrapWebhookEventUnion interface {
@@ -5254,6 +6656,21 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CheckoutSessionBlockedWebhookEvent{}),
 			DiscriminatorValue: "checkout_session.blocked",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionCreatedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionExpiredWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.expired",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CheckoutSessionUpdatedWebhookEvent{}),
+			DiscriminatorValue: "checkout_session.updated",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -5309,6 +6726,31 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(CreditRolloverForfeitedWebhookEvent{}),
 			DiscriminatorValue: "credit.rollover_forfeited",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CustomerCreatedWebhookEvent{}),
+			DiscriminatorValue: "customer.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(CustomerUpdatedWebhookEvent{}),
+			DiscriminatorValue: "customer.updated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountCreatedWebhookEvent{}),
+			DiscriminatorValue: "discount.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountDeletedWebhookEvent{}),
+			DiscriminatorValue: "discount.deleted",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(DiscountUpdatedWebhookEvent{}),
+			DiscriminatorValue: "discount.updated",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -5467,6 +6909,16 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(ProductCreatedWebhookEvent{}),
+			DiscriminatorValue: "product.created",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(ProductUpdatedWebhookEvent{}),
+			DiscriminatorValue: "product.updated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(RefundFailedWebhookEvent{}),
 			DiscriminatorValue: "refund.failed",
 		},
@@ -5522,6 +6974,11 @@ func init() {
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionReactivatedWebhookEvent{}),
+			DiscriminatorValue: "subscription.reactivated",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionRenewedWebhookEvent{}),
 			DiscriminatorValue: "subscription.renewed",
 		},
@@ -5529,6 +6986,11 @@ func init() {
 			TypeFilter:         gjson.JSON,
 			Type:               reflect.TypeOf(SubscriptionUnpausedWebhookEvent{}),
 			DiscriminatorValue: "subscription.unpaused",
+		},
+		apijson.UnionVariant{
+			TypeFilter:         gjson.JSON,
+			Type:               reflect.TypeOf(SubscriptionUpcomingResumeWebhookEvent{}),
+			DiscriminatorValue: "subscription.upcoming_resume",
 		},
 		apijson.UnionVariant{
 			TypeFilter:         gjson.JSON,
@@ -5550,6 +7012,9 @@ const (
 	UnwrapWebhookEventTypeAbandonedCheckoutDetected         UnwrapWebhookEventType = "abandoned_checkout.detected"
 	UnwrapWebhookEventTypeAbandonedCheckoutRecovered        UnwrapWebhookEventType = "abandoned_checkout.recovered"
 	UnwrapWebhookEventTypeCheckoutSessionBlocked            UnwrapWebhookEventType = "checkout_session.blocked"
+	UnwrapWebhookEventTypeCheckoutSessionCreated            UnwrapWebhookEventType = "checkout_session.created"
+	UnwrapWebhookEventTypeCheckoutSessionExpired            UnwrapWebhookEventType = "checkout_session.expired"
+	UnwrapWebhookEventTypeCheckoutSessionUpdated            UnwrapWebhookEventType = "checkout_session.updated"
 	UnwrapWebhookEventTypeCreditAdded                       UnwrapWebhookEventType = "credit.added"
 	UnwrapWebhookEventTypeCreditAutoTopUpFailed             UnwrapWebhookEventType = "credit.auto_top_up.failed"
 	UnwrapWebhookEventTypeCreditAutoTopUpSucceeded          UnwrapWebhookEventType = "credit.auto_top_up.succeeded"
@@ -5561,6 +7026,11 @@ const (
 	UnwrapWebhookEventTypeCreditOverageReset                UnwrapWebhookEventType = "credit.overage_reset"
 	UnwrapWebhookEventTypeCreditRolledOver                  UnwrapWebhookEventType = "credit.rolled_over"
 	UnwrapWebhookEventTypeCreditRolloverForfeited           UnwrapWebhookEventType = "credit.rollover_forfeited"
+	UnwrapWebhookEventTypeCustomerCreated                   UnwrapWebhookEventType = "customer.created"
+	UnwrapWebhookEventTypeCustomerUpdated                   UnwrapWebhookEventType = "customer.updated"
+	UnwrapWebhookEventTypeDiscountCreated                   UnwrapWebhookEventType = "discount.created"
+	UnwrapWebhookEventTypeDiscountDeleted                   UnwrapWebhookEventType = "discount.deleted"
+	UnwrapWebhookEventTypeDiscountUpdated                   UnwrapWebhookEventType = "discount.updated"
 	UnwrapWebhookEventTypeDisputeAccepted                   UnwrapWebhookEventType = "dispute.accepted"
 	UnwrapWebhookEventTypeDisputeCancelled                  UnwrapWebhookEventType = "dispute.cancelled"
 	UnwrapWebhookEventTypeDisputeChallenged                 UnwrapWebhookEventType = "dispute.challenged"
@@ -5592,6 +7062,8 @@ const (
 	UnwrapWebhookEventTypePayoutInProgress                  UnwrapWebhookEventType = "payout.in_progress"
 	UnwrapWebhookEventTypePayoutOnHold                      UnwrapWebhookEventType = "payout.on_hold"
 	UnwrapWebhookEventTypePayoutSuccess                     UnwrapWebhookEventType = "payout.success"
+	UnwrapWebhookEventTypeProductCreated                    UnwrapWebhookEventType = "product.created"
+	UnwrapWebhookEventTypeProductUpdated                    UnwrapWebhookEventType = "product.updated"
 	UnwrapWebhookEventTypeRefundFailed                      UnwrapWebhookEventType = "refund.failed"
 	UnwrapWebhookEventTypeRefundSucceeded                   UnwrapWebhookEventType = "refund.succeeded"
 	UnwrapWebhookEventTypeSubscriptionActive                UnwrapWebhookEventType = "subscription.active"
@@ -5603,15 +7075,17 @@ const (
 	UnwrapWebhookEventTypeSubscriptionPaused                UnwrapWebhookEventType = "subscription.paused"
 	UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive UnwrapWebhookEventType = "subscription.payment_method_inactive"
 	UnwrapWebhookEventTypeSubscriptionPlanChanged           UnwrapWebhookEventType = "subscription.plan_changed"
+	UnwrapWebhookEventTypeSubscriptionReactivated           UnwrapWebhookEventType = "subscription.reactivated"
 	UnwrapWebhookEventTypeSubscriptionRenewed               UnwrapWebhookEventType = "subscription.renewed"
 	UnwrapWebhookEventTypeSubscriptionUnpaused              UnwrapWebhookEventType = "subscription.unpaused"
+	UnwrapWebhookEventTypeSubscriptionUpcomingResume        UnwrapWebhookEventType = "subscription.upcoming_resume"
 	UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod   UnwrapWebhookEventType = "subscription.update_payment_method"
 	UnwrapWebhookEventTypeSubscriptionUpdated               UnwrapWebhookEventType = "subscription.updated"
 )
 
 func (r UnwrapWebhookEventType) IsKnown() bool {
 	switch r {
-	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCheckoutSessionBlocked, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditAutoTopUpFailed, UnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
+	case UnwrapWebhookEventTypeAbandonedCheckoutDetected, UnwrapWebhookEventTypeAbandonedCheckoutRecovered, UnwrapWebhookEventTypeCheckoutSessionBlocked, UnwrapWebhookEventTypeCheckoutSessionCreated, UnwrapWebhookEventTypeCheckoutSessionExpired, UnwrapWebhookEventTypeCheckoutSessionUpdated, UnwrapWebhookEventTypeCreditAdded, UnwrapWebhookEventTypeCreditAutoTopUpFailed, UnwrapWebhookEventTypeCreditAutoTopUpSucceeded, UnwrapWebhookEventTypeCreditBalanceLow, UnwrapWebhookEventTypeCreditDeducted, UnwrapWebhookEventTypeCreditExpired, UnwrapWebhookEventTypeCreditManualAdjustment, UnwrapWebhookEventTypeCreditOverageCharged, UnwrapWebhookEventTypeCreditOverageReset, UnwrapWebhookEventTypeCreditRolledOver, UnwrapWebhookEventTypeCreditRolloverForfeited, UnwrapWebhookEventTypeCustomerCreated, UnwrapWebhookEventTypeCustomerUpdated, UnwrapWebhookEventTypeDiscountCreated, UnwrapWebhookEventTypeDiscountDeleted, UnwrapWebhookEventTypeDiscountUpdated, UnwrapWebhookEventTypeDisputeAccepted, UnwrapWebhookEventTypeDisputeCancelled, UnwrapWebhookEventTypeDisputeChallenged, UnwrapWebhookEventTypeDisputeExpired, UnwrapWebhookEventTypeDisputeLost, UnwrapWebhookEventTypeDisputeOpened, UnwrapWebhookEventTypeDisputeWon, UnwrapWebhookEventTypeDunningRecovered, UnwrapWebhookEventTypeDunningStarted, UnwrapWebhookEventTypeEntitlementGrantCreated, UnwrapWebhookEventTypeEntitlementGrantDelivered, UnwrapWebhookEventTypeEntitlementGrantFailed, UnwrapWebhookEventTypeEntitlementGrantRevoked, UnwrapWebhookEventTypeInvoiceFinalized, UnwrapWebhookEventTypeInvoiceMarkedUncollectable, UnwrapWebhookEventTypeInvoicePaid, UnwrapWebhookEventTypeInvoicePastDue, UnwrapWebhookEventTypeInvoicePaymentFailed, UnwrapWebhookEventTypeInvoiceReopened, UnwrapWebhookEventTypeInvoiceSent, UnwrapWebhookEventTypeInvoiceVoided, UnwrapWebhookEventTypeLicenseKeyCreated, UnwrapWebhookEventTypePaymentCancelled, UnwrapWebhookEventTypePaymentFailed, UnwrapWebhookEventTypePaymentProcessing, UnwrapWebhookEventTypePaymentSucceeded, UnwrapWebhookEventTypePayoutCreated, UnwrapWebhookEventTypePayoutFailed, UnwrapWebhookEventTypePayoutInProgress, UnwrapWebhookEventTypePayoutOnHold, UnwrapWebhookEventTypePayoutSuccess, UnwrapWebhookEventTypeProductCreated, UnwrapWebhookEventTypeProductUpdated, UnwrapWebhookEventTypeRefundFailed, UnwrapWebhookEventTypeRefundSucceeded, UnwrapWebhookEventTypeSubscriptionActive, UnwrapWebhookEventTypeSubscriptionCancelled, UnwrapWebhookEventTypeSubscriptionExpired, UnwrapWebhookEventTypeSubscriptionFailed, UnwrapWebhookEventTypeSubscriptionOnHold, UnwrapWebhookEventTypeSubscriptionPastDue, UnwrapWebhookEventTypeSubscriptionPaused, UnwrapWebhookEventTypeSubscriptionPaymentMethodInactive, UnwrapWebhookEventTypeSubscriptionPlanChanged, UnwrapWebhookEventTypeSubscriptionReactivated, UnwrapWebhookEventTypeSubscriptionRenewed, UnwrapWebhookEventTypeSubscriptionUnpaused, UnwrapWebhookEventTypeSubscriptionUpcomingResume, UnwrapWebhookEventTypeSubscriptionUpdatePaymentMethod, UnwrapWebhookEventTypeSubscriptionUpdated:
 		return true
 	}
 	return false
