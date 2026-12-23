@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.132.0](https://github.com/dodopayments/dodopayments-go/compare/v1.131.0...v1.132.0) (2026-12-23)
+
+
+### Features
+
+* **api:** object change webhooks, payment cancel, discount reservations and session expire; sync spec to prod 1.128.19 ([9734396](https://github.com/dodopayments/dodopayments-go/commit/9734396e3803e7d6161c8a992f6aac21e70f84cc))
+* **api:** object change webhooks, payment cancel, discount reservations and session expire; sync spec to prod 1.128.19 ([1964731](https://github.com/dodopayments/dodopayments-go/commit/196473169e7a60080b55e6dde490a5857191f6f5))
+
 ## [1.131.0](https://github.com/dodopayments/dodopayments-go/compare/v1.130.0...v1.131.0) (2026-12-21)
 
 
