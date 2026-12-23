@@ -701,6 +701,8 @@ type Subscription struct {
 	NextBillingDate time.Time `json:"next_billing_date" api:"required" format:"date-time"`
 	// Wether the subscription is on-demand or not
 	OnDemand bool `json:"on_demand" api:"required"`
+	// Indicates if the subscription will pause at the next billing date
+	PauseAtNextBillingDate bool `json:"pause_at_next_billing_date" api:"required"`
 	// Number of payment frequency intervals
 	PaymentFrequencyCount int64 `json:"payment_frequency_count" api:"required"`
 	// Time interval for payment frequency (e.g. month, year)
@@ -757,6 +759,9 @@ type Subscription struct {
 	PaymentMethodID string `json:"payment_method_id" api:"nullable"`
 	// Days from the invoice date to the due date. `null` for `normal`.
 	PaymentTermsDays int64 `json:"payment_terms_days" api:"nullable"`
+	// The date of the automatic resume of a paused subscription, or of a scheduled
+	// pause. `null` when the subscription has no resume date.
+	ResumesAt time.Time `json:"resumes_at" api:"nullable" format:"date-time"`
 	// Scheduled plan change details, if any
 	ScheduledChange ScheduledPlanChange `json:"scheduled_change" api:"nullable"`
 	// Tax identifier provided for this subscription (if applicable)
@@ -792,6 +797,7 @@ type subscriptionJSON struct {
 	Meters                      apijson.Field
 	NextBillingDate             apijson.Field
 	OnDemand                    apijson.Field
+	PauseAtNextBillingDate      apijson.Field
 	PaymentFrequencyCount       apijson.Field
 	PaymentFrequencyInterval    apijson.Field
 	PreviousBillingDate         apijson.Field
@@ -818,6 +824,7 @@ type subscriptionJSON struct {
 	PausedAt                    apijson.Field
 	PaymentMethodID             apijson.Field
 	PaymentTermsDays            apijson.Field
+	ResumesAt                   apijson.Field
 	ScheduledChange             apijson.Field
 	TaxID                       apijson.Field
 	TrialAmount                 apijson.Field
@@ -1362,6 +1369,8 @@ type SubscriptionListResponse struct {
 	NextBillingDate time.Time `json:"next_billing_date" api:"required" format:"date-time"`
 	// Wether the subscription is on-demand or not
 	OnDemand bool `json:"on_demand" api:"required"`
+	// Indicates if the subscription will pause at the next billing date
+	PauseAtNextBillingDate bool `json:"pause_at_next_billing_date" api:"required"`
 	// Number of payment frequency intervals
 	PaymentFrequencyCount int64 `json:"payment_frequency_count" api:"required"`
 	// Time interval for payment frequency (e.g. month, year)
@@ -1410,6 +1419,9 @@ type SubscriptionListResponse struct {
 	PaymentTermsDays int64 `json:"payment_terms_days" api:"nullable"`
 	// Name of the product associated with this subscription
 	ProductName string `json:"product_name" api:"nullable"`
+	// The date of the automatic resume of a paused subscription, or of a scheduled
+	// pause. `null` when the subscription has no resume date.
+	ResumesAt time.Time `json:"resumes_at" api:"nullable" format:"date-time"`
 	// Scheduled plan change details, if any
 	ScheduledChange ScheduledPlanChange `json:"scheduled_change" api:"nullable"`
 	// Tax identifier provided for this subscription (if applicable)
@@ -1442,6 +1454,7 @@ type subscriptionListResponseJSON struct {
 	Metadata                    apijson.Field
 	NextBillingDate             apijson.Field
 	OnDemand                    apijson.Field
+	PauseAtNextBillingDate      apijson.Field
 	PaymentFrequencyCount       apijson.Field
 	PaymentFrequencyInterval    apijson.Field
 	PreviousBillingDate         apijson.Field
@@ -1464,6 +1477,7 @@ type subscriptionListResponseJSON struct {
 	PaymentMethodID             apijson.Field
 	PaymentTermsDays            apijson.Field
 	ProductName                 apijson.Field
+	ResumesAt                   apijson.Field
 	ScheduledChange             apijson.Field
 	TaxID                       apijson.Field
 	TrialAmount                 apijson.Field
@@ -2343,6 +2357,17 @@ type SubscriptionUpdateParams struct {
 	// field always fails with 422, so a caller still on it gets a loud error instead
 	// of a silent no-op.
 	Pause param.Field[bool] `json:"pause"`
+	// `true` pauses the subscription at `next_billing_date`, the end of the paid
+	// period. `false` removes the scheduled pause and its resume date. Send it alone,
+	// or with `resumes_at`.
+	PauseAtNextBillingDate param.Field[bool] `json:"pause_at_next_billing_date"`
+	// The date of the automatic resume. On the resume date, the subscription becomes
+	// `active` again and starts a new period. `null` removes the date. No field keeps
+	// the current value.
+	//
+	// Send it with `pause_at_next_billing_date: true`, with `status: paused`, or alone
+	// for a subscription that is paused or has a scheduled pause.
+	ResumesAt param.Field[time.Time] `json:"resumes_at" format:"date-time"`
 	// Set to `cancelled` to cancel the subscription. See `cancel_reason`,
 	// `cancellation_feedback`, `cancellation_comment`, and
 	// `cancel_at_next_billing_date` for cancellation options.

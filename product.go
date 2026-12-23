@@ -1414,6 +1414,8 @@ func (r productEntitlementSummaryJSON) RawJSON() string {
 }
 
 type ProductListResponse struct {
+	// Brand ID of the product. For the Primary Brand, this is the business ID.
+	BrandID string `json:"brand_id" api:"required"`
 	// Unique identifier for the business to which the product belongs.
 	BusinessID string `json:"business_id" api:"required"`
 	// Timestamp when the product was created.
@@ -1462,6 +1464,7 @@ type ProductListResponse struct {
 // productListResponseJSON contains the JSON metadata for the struct
 // [ProductListResponse]
 type productListResponseJSON struct {
+	BrandID      apijson.Field
 	BusinessID   apijson.Field
 	CreatedAt    apijson.Field
 	Entitlements apijson.Field
