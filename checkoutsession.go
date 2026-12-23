@@ -55,6 +55,17 @@ func (r *CheckoutSessionService) Get(ctx context.Context, id string, opts ...opt
 	return res, err
 }
 
+func (r *CheckoutSessionService) Expire(ctx context.Context, id string, opts ...option.RequestOption) (res *CheckoutSessionStatus, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if id == "" {
+		err = errors.New("missing required id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("checkouts/%s/expire", id)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
+	return res, err
+}
+
 func (r *CheckoutSessionService) Preview(ctx context.Context, params CheckoutSessionPreviewParams, opts ...option.RequestOption) (res *CheckoutSessionPreviewResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "checkouts/preview"
@@ -408,6 +419,12 @@ type CheckoutSessionRequestParam struct {
 	ProductCollectionID param.Field[string] `json:"product_collection_id"`
 	// The url to redirect after payment failure or success.
 	ReturnURL param.Field[string] `json:"return_url"`
+	// The time in minutes from creation until the checkout session expires. The
+	// minimum is 15 and the maximum is 1440 (24 hours). The default is 1440. Omit this
+	// field when `confirm` is true. It does not change the payment deadline. A payment
+	// can finish after `checkout_session.expired`. Always treat `payment.succeeded` as
+	// proof of payment.
+	SessionExpiresInMinutes param.Field[int64] `json:"session_expires_in_minutes"`
 	// If true, returns a shortened checkout URL. Defaults to false if not specified.
 	ShortLink param.Field[bool] `json:"short_link"`
 	// Display saved payment methods of a returning customer False by default
@@ -466,6 +483,9 @@ type CheckoutSessionStatus struct {
 	ID string `json:"id" api:"required"`
 	// Created at timestamp
 	CreatedAt time.Time `json:"created_at" api:"required" format:"date-time"`
+	// The session deadline does not cancel a payment. `payment.succeeded` takes
+	// precedence over `checkout_session.expired`.
+	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
 	// Customer email: prefers payment's customer, falls back to session
 	CustomerEmail string `json:"customer_email" api:"nullable"`
 	// Customer name: prefers payment's customer, falls back to session
@@ -486,6 +506,7 @@ type CheckoutSessionStatus struct {
 type checkoutSessionStatusJSON struct {
 	ID            apijson.Field
 	CreatedAt     apijson.Field
+	ExpiresAt     apijson.Field
 	CustomerEmail apijson.Field
 	CustomerName  apijson.Field
 	PaymentID     apijson.Field
@@ -751,7 +772,7 @@ func (r ThemeModeConfigParam) MarshalJSON() (data []byte, err error) {
 	return apijson.MarshalRoot(r)
 }
 
-// Data returned by the calculate checkout session API
+// The quote of a session, and the merchant data that only the preview shows.
 type CheckoutSessionPreviewResponse struct {
 	// Billing country
 	BillingCountry CountryCode `json:"billing_country" api:"required"`
@@ -774,6 +795,9 @@ type CheckoutSessionPreviewResponse struct {
 	TotalPrice int64 `json:"total_price" api:"required"`
 	// The lines that each code covers. Absent when the add-on discounts are off.
 	DiscountCoverage []DiscountCoverage `json:"discount_coverage" api:"nullable"`
+	// The codes that reached `usage_limit` only because unpaid payments hold uses of
+	// them. A new customer cannot redeem such a code.
+	DiscountHolds []CheckoutSessionPreviewResponseDiscountHold `json:"discount_holds"`
 	// The renewals of the subscription, one item each time a code ends. Empty for a
 	// cart of more than one subscription: `subscriptions` gives the renewals of each
 	// one. Absent when the add-on discounts are off.
@@ -822,6 +846,7 @@ type checkoutSessionPreviewResponseJSON struct {
 	ProductCart           apijson.Field
 	TotalPrice            apijson.Field
 	DiscountCoverage      apijson.Field
+	DiscountHolds         apijson.Field
 	FuturePayments        apijson.Field
 	NextBillingDate       apijson.Field
 	RecurringBreakup      apijson.Field
@@ -1133,6 +1158,37 @@ func (r *CheckoutSessionPreviewResponseProductCartAddon) UnmarshalJSON(data []by
 }
 
 func (r checkoutSessionPreviewResponseProductCartAddonJSON) RawJSON() string {
+	return r.raw
+}
+
+// A discount code that holds of unpaid payments fill.
+type CheckoutSessionPreviewResponseDiscountHold struct {
+	Code       string `json:"code" api:"required"`
+	DiscountID string `json:"discount_id" api:"required"`
+	// The uses that unpaid payments and open invoices hold now.
+	TimesReserved int64                                          `json:"times_reserved" api:"required"`
+	TimesUsed     int64                                          `json:"times_used" api:"required"`
+	UsageLimit    int64                                          `json:"usage_limit" api:"required"`
+	JSON          checkoutSessionPreviewResponseDiscountHoldJSON `json:"-"`
+}
+
+// checkoutSessionPreviewResponseDiscountHoldJSON contains the JSON metadata for
+// the struct [CheckoutSessionPreviewResponseDiscountHold]
+type checkoutSessionPreviewResponseDiscountHoldJSON struct {
+	Code          apijson.Field
+	DiscountID    apijson.Field
+	TimesReserved apijson.Field
+	TimesUsed     apijson.Field
+	UsageLimit    apijson.Field
+	raw           string
+	ExtraFields   map[string]apijson.Field
+}
+
+func (r *CheckoutSessionPreviewResponseDiscountHold) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r checkoutSessionPreviewResponseDiscountHoldJSON) RawJSON() string {
 	return r.raw
 }
 
