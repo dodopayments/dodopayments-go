@@ -121,6 +121,18 @@ func (r *DiscountService) GetByCode(ctx context.Context, code string, opts ...op
 	return res, err
 }
 
+// GET /discounts/{discount_id}/reservations
+func (r *DiscountService) GetReservations(ctx context.Context, discountID string, opts ...option.RequestOption) (res *DiscountGetReservationsResponse, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if discountID == "" {
+		err = errors.New("missing required discount_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("discounts/%s/reservations", discountID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
+	return res, err
+}
+
 type Discount struct {
 	// The discount amount in **basis points** (e.g., 540 => 5.4%).
 	Amount int64 `json:"amount" api:"required"`
@@ -162,6 +174,10 @@ type Discount struct {
 	// provided, the discount will be applied indefinitely to all recurring payments
 	// related to the subscription.
 	SubscriptionCycles int64 `json:"subscription_cycles" api:"nullable"`
+	// The number of uses that unpaid payments and open invoices hold now. A held use
+	// counts against `usage_limit` until its payment closes or the hold expires. The
+	// discount routes fill it.
+	TimesReserved int64 `json:"times_reserved" api:"nullable"`
 	// Usage limit for this discount, if any.
 	UsageLimit int64        `json:"usage_limit" api:"nullable"`
 	JSON       discountJSON `json:"-"`
@@ -186,6 +202,7 @@ type discountJSON struct {
 	PerCustomerUsageLimit apijson.Field
 	StartsAt              apijson.Field
 	SubscriptionCycles    apijson.Field
+	TimesReserved         apijson.Field
 	UsageLimit            apijson.Field
 	raw                   string
 	ExtraFields           map[string]apijson.Field
@@ -333,6 +350,66 @@ func (r DiscountType) IsKnown() bool {
 		return true
 	}
 	return false
+}
+
+// The open holds of a discount code, newest first, a maximum of 100.
+type DiscountGetReservationsResponse struct {
+	// Unpaid payments that hold one use of the code each.
+	Items []DiscountGetReservationsResponseItem `json:"items" api:"required"`
+	JSON  discountGetReservationsResponseJSON   `json:"-"`
+}
+
+// discountGetReservationsResponseJSON contains the JSON metadata for the struct
+// [DiscountGetReservationsResponse]
+type discountGetReservationsResponseJSON struct {
+	Items       apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *DiscountGetReservationsResponse) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountGetReservationsResponseJSON) RawJSON() string {
+	return r.raw
+}
+
+// One open reservation and the first subscription of its payment, if any.
+type DiscountGetReservationsResponseItem struct {
+	CreatedAt  time.Time `json:"created_at" api:"required" format:"date-time"`
+	CustomerID string    `json:"customer_id" api:"required"`
+	// The hold ends at this time if the payment is still open.
+	ExpiresAt time.Time `json:"expires_at" api:"required" format:"date-time"`
+	// The payment that holds the use. Cancel it to free the use.
+	PaymentID string `json:"payment_id" api:"required"`
+	// The status of the payment. `null` before the provider call.
+	PaymentStatus IntentStatus `json:"payment_status" api:"nullable"`
+	// The subscription that has this payment as its first payment. Cancel the
+	// subscription to free the use.
+	SubscriptionID string                                  `json:"subscription_id" api:"nullable"`
+	JSON           discountGetReservationsResponseItemJSON `json:"-"`
+}
+
+// discountGetReservationsResponseItemJSON contains the JSON metadata for the
+// struct [DiscountGetReservationsResponseItem]
+type discountGetReservationsResponseItemJSON struct {
+	CreatedAt      apijson.Field
+	CustomerID     apijson.Field
+	ExpiresAt      apijson.Field
+	PaymentID      apijson.Field
+	PaymentStatus  apijson.Field
+	SubscriptionID apijson.Field
+	raw            string
+	ExtraFields    map[string]apijson.Field
+}
+
+func (r *DiscountGetReservationsResponseItem) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r discountGetReservationsResponseItemJSON) RawJSON() string {
+	return r.raw
 }
 
 type DiscountNewParams struct {
