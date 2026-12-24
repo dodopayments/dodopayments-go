@@ -344,6 +344,36 @@ Methods:
 
 - <code title="get /disputes/{dispute_id}">client.Disputes.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeService.Get">Get</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#GetDispute">GetDispute</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 - <code title="get /disputes">client.Disputes.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, query <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeListParams">DisputeListParams</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go/packages/pagination#DefaultPageNumberPagination">DefaultPageNumberPagination</a>[<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeListResponse">DisputeListResponse</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="post /disputes/{dispute_id}/accept">client.Disputes.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeService.Accept">Accept</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#GetDispute">GetDispute</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="post /disputes/{dispute_id}/challenge">client.Disputes.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeService.Challenge">Challenge</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>, body <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeChallengeParams">DisputeChallengeParams</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#GetDispute">GetDispute</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
+## Evidences
+
+Params Types:
+
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#EvidenceFileInputParam">EvidenceFileInputParam</a>
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#EvidenceFileType">EvidenceFileType</a>
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidence">DisputeEvidence</a>
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidenceFile">DisputeEvidenceFile</a>
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#EvidenceFileType">EvidenceFileType</a>
+
+Methods:
+
+- <code title="get /disputes/{dispute_id}/evidences/{evidence_id}">client.Disputes.Evidences.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidenceService.Get">Get</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>, evidenceID <a href="https://pkg.go.dev/builtin#string">string</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidence">DisputeEvidence</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+- <code title="get /disputes/{dispute_id}/evidences">client.Disputes.Evidences.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidenceService.List">List</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>, query <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidenceListParams">DisputeEvidenceListParams</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go/packages/pagination">pagination</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go/packages/pagination#DefaultPageNumberPagination">DefaultPageNumberPagination</a>[<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidence">DisputeEvidence</a>], <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
+
+## EvidenceFiles
+
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#EvidenceFileUpload">EvidenceFileUpload</a>
+
+Methods:
+
+- <code title="post /disputes/{dispute_id}/evidence-files">client.Disputes.EvidenceFiles.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#DisputeEvidenceFileService.New">New</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, disputeID <a href="https://pkg.go.dev/builtin#string">string</a>) (\*<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#EvidenceFileUpload">EvidenceFileUpload</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 
 # Payouts
 

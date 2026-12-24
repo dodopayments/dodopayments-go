@@ -65,3 +65,61 @@ func TestDisputeListWithOptionalParams(t *testing.T) {
 		t.Fatalf("err should be nil: %s", err.Error())
 	}
 }
+
+func TestDisputeAccept(t *testing.T) {
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := dodopayments.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithBearerToken("My Bearer Token"),
+	)
+	_, err := client.Disputes.Accept(context.TODO(), "dispute_id")
+	if err != nil {
+		var apierr *dodopayments.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}
+
+func TestDisputeChallengeWithOptionalParams(t *testing.T) {
+	baseURL := "http://localhost:4010"
+	if envURL, ok := os.LookupEnv("TEST_API_BASE_URL"); ok {
+		baseURL = envURL
+	}
+	if !testutil.CheckTestServer(t, baseURL) {
+		return
+	}
+	client := dodopayments.NewClient(
+		option.WithBaseURL(baseURL),
+		option.WithBearerToken("My Bearer Token"),
+	)
+	_, err := client.Disputes.Challenge(
+		context.TODO(),
+		"dispute_id",
+		dodopayments.DisputeChallengeParams{
+			Files: dodopayments.F([]dodopayments.EvidenceFileInputParam{{
+				FileID:       dodopayments.F("182bd5e5-6e1a-4fe4-a799-aa6d9a6ab26e"),
+				FileName:     dodopayments.F("file_name"),
+				EvidenceType: dodopayments.F(dodopayments.EvidenceFileTypeReceipt),
+			}}),
+			ProductServiceDetails: dodopayments.F("product_service_details"),
+			ProductType:           dodopayments.F("product_type"),
+			ReasonToWin:           dodopayments.F("reason_to_win"),
+			Remarks:               dodopayments.F("remarks"),
+		},
+	)
+	if err != nil {
+		var apierr *dodopayments.Error
+		if errors.As(err, &apierr) {
+			t.Log(string(apierr.DumpRequest(true)))
+		}
+		t.Fatalf("err should be nil: %s", err.Error())
+	}
+}

@@ -26,7 +26,9 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewDisputeService] method instead.
 type DisputeService struct {
-	Options []option.RequestOption
+	Options       []option.RequestOption
+	Evidences     *DisputeEvidenceService
+	EvidenceFiles *DisputeEvidenceFileService
 }
 
 // NewDisputeService generates a new service that applies the given options to each
@@ -35,6 +37,8 @@ type DisputeService struct {
 func NewDisputeService(opts ...option.RequestOption) (r *DisputeService) {
 	r = &DisputeService{}
 	r.Options = opts
+	r.Evidences = NewDisputeEvidenceService(opts...)
+	r.EvidenceFiles = NewDisputeEvidenceFileService(opts...)
 	return
 }
 
@@ -68,6 +72,32 @@ func (r *DisputeService) List(ctx context.Context, query DisputeListParams, opts
 
 func (r *DisputeService) ListAutoPaging(ctx context.Context, query DisputeListParams, opts ...option.RequestOption) *pagination.DefaultPageNumberPaginationAutoPager[DisputeListResponse] {
 	return pagination.NewDefaultPageNumberPaginationAutoPager(r.List(ctx, query, opts...))
+}
+
+// Accept an open dispute.
+func (r *DisputeService) Accept(ctx context.Context, disputeID string, opts ...option.RequestOption) (res *GetDispute, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if disputeID == "" {
+		err = errors.New("missing required dispute_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/accept", disputeID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
+	return res, err
+}
+
+// If the dispute has a draft evidence from the dashboard, the draft becomes the
+// evidence. Each field that you send replaces the draft value. Each field that you
+// do not send keeps the draft value. A `files` list replaces the draft files.
+func (r *DisputeService) Challenge(ctx context.Context, disputeID string, body DisputeChallengeParams, opts ...option.RequestOption) (res *GetDispute, err error) {
+	opts = slices.Concat(r.Options, opts)
+	if disputeID == "" {
+		err = errors.New("missing required dispute_id parameter")
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/challenge", disputeID)
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
 }
 
 type Dispute struct {
@@ -397,4 +427,23 @@ func (r DisputeListParamsDisputeStatus) IsKnown() bool {
 		return true
 	}
 	return false
+}
+
+type DisputeChallengeParams struct {
+	// The files of the evidence, a maximum of 10. Each file must be a PDF, JPG, PNG or
+	// ZIP file of 5 MB or less. Get each `file_id` from
+	// `POST /disputes/{dispute_id}/evidence-files`.
+	Files param.Field[[]EvidenceFileInputParam] `json:"files"`
+	// Details about the product or the service.
+	ProductServiceDetails param.Field[string] `json:"product_service_details"`
+	// The type of the product or of the service.
+	ProductType param.Field[string] `json:"product_type"`
+	// The reason that the merchant gives to win the dispute.
+	ReasonToWin param.Field[string] `json:"reason_to_win"`
+	// Remarks about the evidence.
+	Remarks param.Field[string] `json:"remarks"`
+}
+
+func (r DisputeChallengeParams) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
 }
