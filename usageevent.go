@@ -340,7 +340,7 @@ type UsageEventListParams struct {
 	MeterID param.Field[string] `query:"meter_id"`
 	// Page number (0-based, default: 0)
 	PageNumber param.Field[int64] `query:"page_number"`
-	// Number of events to return per page (default: 10)
+	// Number of events to return per page (default: 10, max: 1000)
 	PageSize param.Field[int64] `query:"page_size"`
 	// Filter events created after this timestamp (default: 30 days before `end`, or
 	// before 5 minutes after now when `end` is later)

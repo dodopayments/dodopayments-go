@@ -216,7 +216,8 @@ type BrandListResponseWebsiteDomain struct {
 	// older than this field.
 	SubmittedURLs   []string `json:"submitted_urls" api:"required"`
 	WebsiteDomainID string   `json:"website_domain_id" api:"required"`
-	// The last appeal of the domain. Null when the domain has no appeal.
+	// The last appeal of the domain. Null when the domain has no appeal, and after a
+	// reviewer reopened the domain.
 	Appeal BrandListResponseWebsiteDomainsAppeal `json:"appeal" api:"nullable"`
 	// The reason of a failed review.
 	FailureReason string `json:"failure_reason" api:"nullable"`
@@ -273,7 +274,8 @@ func (r BrandListResponseWebsiteDomainsStatus) IsKnown() bool {
 	return false
 }
 
-// The last appeal of the domain. Null when the domain has no appeal.
+// The last appeal of the domain. Null when the domain has no appeal, and after a
+// reviewer reopened the domain.
 type BrandListResponseWebsiteDomainsAppeal struct {
 	// What the merchant changed after the failed review.
 	Note   string                                      `json:"note" api:"required"`

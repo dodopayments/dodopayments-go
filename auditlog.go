@@ -178,17 +178,18 @@ func (r auditEntryActorJSON) RawJSON() string {
 type AuditEntryActorType string
 
 const (
-	AuditEntryActorTypeMerchantUser AuditEntryActorType = "merchant_user"
-	AuditEntryActorTypeAPIKey       AuditEntryActorType = "api_key"
-	AuditEntryActorTypeOAuthClient  AuditEntryActorType = "oauth_client"
-	AuditEntryActorTypeCustomer     AuditEntryActorType = "customer"
-	AuditEntryActorTypeDodoTeam     AuditEntryActorType = "dodo_team"
-	AuditEntryActorTypeSystem       AuditEntryActorType = "system"
+	AuditEntryActorTypeMerchantUser     AuditEntryActorType = "merchant_user"
+	AuditEntryActorTypeAPIKey           AuditEntryActorType = "api_key"
+	AuditEntryActorTypeOAuthClient      AuditEntryActorType = "oauth_client"
+	AuditEntryActorTypeCustomer         AuditEntryActorType = "customer"
+	AuditEntryActorTypeDodoTeam         AuditEntryActorType = "dodo_team"
+	AuditEntryActorTypeSystem           AuditEntryActorType = "system"
+	AuditEntryActorTypeConnectedAccount AuditEntryActorType = "connected_account"
 )
 
 func (r AuditEntryActorType) IsKnown() bool {
 	switch r {
-	case AuditEntryActorTypeMerchantUser, AuditEntryActorTypeAPIKey, AuditEntryActorTypeOAuthClient, AuditEntryActorTypeCustomer, AuditEntryActorTypeDodoTeam, AuditEntryActorTypeSystem:
+	case AuditEntryActorTypeMerchantUser, AuditEntryActorTypeAPIKey, AuditEntryActorTypeOAuthClient, AuditEntryActorTypeCustomer, AuditEntryActorTypeDodoTeam, AuditEntryActorTypeSystem, AuditEntryActorTypeConnectedAccount:
 		return true
 	}
 	return false
@@ -348,18 +349,19 @@ func (r AuditEntryStatus) IsKnown() bool {
 type AuditEntrySurface string
 
 const (
-	AuditEntrySurfaceDashboard      AuditEntrySurface = "dashboard"
-	AuditEntrySurfaceAPI            AuditEntrySurface = "api"
-	AuditEntrySurfaceMcp            AuditEntrySurface = "mcp"
-	AuditEntrySurfaceSentra         AuditEntrySurface = "sentra"
-	AuditEntrySurfaceCustomerPortal AuditEntrySurface = "customer_portal"
-	AuditEntrySurfaceDodoInternal   AuditEntrySurface = "dodo_internal"
-	AuditEntrySurfaceSystem         AuditEntrySurface = "system"
+	AuditEntrySurfaceDashboard              AuditEntrySurface = "dashboard"
+	AuditEntrySurfaceAPI                    AuditEntrySurface = "api"
+	AuditEntrySurfaceMcp                    AuditEntrySurface = "mcp"
+	AuditEntrySurfaceSentra                 AuditEntrySurface = "sentra"
+	AuditEntrySurfaceCustomerPortal         AuditEntrySurface = "customer_portal"
+	AuditEntrySurfaceDodoInternal           AuditEntrySurface = "dodo_internal"
+	AuditEntrySurfaceSystem                 AuditEntrySurface = "system"
+	AuditEntrySurfaceConnectedAccountPortal AuditEntrySurface = "connected_account_portal"
 )
 
 func (r AuditEntrySurface) IsKnown() bool {
 	switch r {
-	case AuditEntrySurfaceDashboard, AuditEntrySurfaceAPI, AuditEntrySurfaceMcp, AuditEntrySurfaceSentra, AuditEntrySurfaceCustomerPortal, AuditEntrySurfaceDodoInternal, AuditEntrySurfaceSystem:
+	case AuditEntrySurfaceDashboard, AuditEntrySurfaceAPI, AuditEntrySurfaceMcp, AuditEntrySurfaceSentra, AuditEntrySurfaceCustomerPortal, AuditEntrySurfaceDodoInternal, AuditEntrySurfaceSystem, AuditEntrySurfaceConnectedAccountPortal:
 		return true
 	}
 	return false
@@ -468,17 +470,18 @@ func (r AuditLogListParams) URLQuery() (v url.Values) {
 type AuditLogListParamsActorType string
 
 const (
-	AuditLogListParamsActorTypeMerchantUser AuditLogListParamsActorType = "merchant_user"
-	AuditLogListParamsActorTypeAPIKey       AuditLogListParamsActorType = "api_key"
-	AuditLogListParamsActorTypeOAuthClient  AuditLogListParamsActorType = "oauth_client"
-	AuditLogListParamsActorTypeCustomer     AuditLogListParamsActorType = "customer"
-	AuditLogListParamsActorTypeDodoTeam     AuditLogListParamsActorType = "dodo_team"
-	AuditLogListParamsActorTypeSystem       AuditLogListParamsActorType = "system"
+	AuditLogListParamsActorTypeMerchantUser     AuditLogListParamsActorType = "merchant_user"
+	AuditLogListParamsActorTypeAPIKey           AuditLogListParamsActorType = "api_key"
+	AuditLogListParamsActorTypeOAuthClient      AuditLogListParamsActorType = "oauth_client"
+	AuditLogListParamsActorTypeCustomer         AuditLogListParamsActorType = "customer"
+	AuditLogListParamsActorTypeDodoTeam         AuditLogListParamsActorType = "dodo_team"
+	AuditLogListParamsActorTypeSystem           AuditLogListParamsActorType = "system"
+	AuditLogListParamsActorTypeConnectedAccount AuditLogListParamsActorType = "connected_account"
 )
 
 func (r AuditLogListParamsActorType) IsKnown() bool {
 	switch r {
-	case AuditLogListParamsActorTypeMerchantUser, AuditLogListParamsActorTypeAPIKey, AuditLogListParamsActorTypeOAuthClient, AuditLogListParamsActorTypeCustomer, AuditLogListParamsActorTypeDodoTeam, AuditLogListParamsActorTypeSystem:
+	case AuditLogListParamsActorTypeMerchantUser, AuditLogListParamsActorTypeAPIKey, AuditLogListParamsActorTypeOAuthClient, AuditLogListParamsActorTypeCustomer, AuditLogListParamsActorTypeDodoTeam, AuditLogListParamsActorTypeSystem, AuditLogListParamsActorTypeConnectedAccount:
 		return true
 	}
 	return false
@@ -506,18 +509,19 @@ func (r AuditLogListParamsStatus) IsKnown() bool {
 type AuditLogListParamsSurface string
 
 const (
-	AuditLogListParamsSurfaceDashboard      AuditLogListParamsSurface = "dashboard"
-	AuditLogListParamsSurfaceAPI            AuditLogListParamsSurface = "api"
-	AuditLogListParamsSurfaceMcp            AuditLogListParamsSurface = "mcp"
-	AuditLogListParamsSurfaceSentra         AuditLogListParamsSurface = "sentra"
-	AuditLogListParamsSurfaceCustomerPortal AuditLogListParamsSurface = "customer_portal"
-	AuditLogListParamsSurfaceDodoInternal   AuditLogListParamsSurface = "dodo_internal"
-	AuditLogListParamsSurfaceSystem         AuditLogListParamsSurface = "system"
+	AuditLogListParamsSurfaceDashboard              AuditLogListParamsSurface = "dashboard"
+	AuditLogListParamsSurfaceAPI                    AuditLogListParamsSurface = "api"
+	AuditLogListParamsSurfaceMcp                    AuditLogListParamsSurface = "mcp"
+	AuditLogListParamsSurfaceSentra                 AuditLogListParamsSurface = "sentra"
+	AuditLogListParamsSurfaceCustomerPortal         AuditLogListParamsSurface = "customer_portal"
+	AuditLogListParamsSurfaceDodoInternal           AuditLogListParamsSurface = "dodo_internal"
+	AuditLogListParamsSurfaceSystem                 AuditLogListParamsSurface = "system"
+	AuditLogListParamsSurfaceConnectedAccountPortal AuditLogListParamsSurface = "connected_account_portal"
 )
 
 func (r AuditLogListParamsSurface) IsKnown() bool {
 	switch r {
-	case AuditLogListParamsSurfaceDashboard, AuditLogListParamsSurfaceAPI, AuditLogListParamsSurfaceMcp, AuditLogListParamsSurfaceSentra, AuditLogListParamsSurfaceCustomerPortal, AuditLogListParamsSurfaceDodoInternal, AuditLogListParamsSurfaceSystem:
+	case AuditLogListParamsSurfaceDashboard, AuditLogListParamsSurfaceAPI, AuditLogListParamsSurfaceMcp, AuditLogListParamsSurfaceSentra, AuditLogListParamsSurfaceCustomerPortal, AuditLogListParamsSurfaceDodoInternal, AuditLogListParamsSurfaceSystem, AuditLogListParamsSurfaceConnectedAccountPortal:
 		return true
 	}
 	return false
