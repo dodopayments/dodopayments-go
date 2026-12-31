@@ -69,6 +69,7 @@ func TestCheckoutSessionNewWithOptionalParams(t *testing.T) {
 			Customization: dodopayments.F(dodopayments.CheckoutSessionCustomizationParam{
 				CheckoutVariant:              dodopayments.F(dodopayments.CheckoutSessionCustomizationCheckoutVariantStandard),
 				ForceLanguage:                dodopayments.F("force_language"),
+				GooglePayButtonStyle:         dodopayments.F(dodopayments.CheckoutSessionCustomizationGooglePayButtonStyleStandard),
 				PaymentMethodLayout:          dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
 				ShowInlineDiscountInput:      dodopayments.F(true),
 				ShowNonExpressPaymentMethods: dodopayments.F(true),
@@ -278,6 +279,7 @@ func TestCheckoutSessionPreviewWithOptionalParams(t *testing.T) {
 			Customization: dodopayments.F(dodopayments.CheckoutSessionCustomizationParam{
 				CheckoutVariant:              dodopayments.F(dodopayments.CheckoutSessionCustomizationCheckoutVariantStandard),
 				ForceLanguage:                dodopayments.F("force_language"),
+				GooglePayButtonStyle:         dodopayments.F(dodopayments.CheckoutSessionCustomizationGooglePayButtonStyleStandard),
 				PaymentMethodLayout:          dodopayments.F(dodopayments.CheckoutSessionCustomizationPaymentMethodLayoutAccordion),
 				ShowInlineDiscountInput:      dodopayments.F(true),
 				ShowNonExpressPaymentMethods: dodopayments.F(true),

@@ -103,17 +103,18 @@ func (r SecurityHistoryListParams) URLQuery() (v url.Values) {
 type SecurityHistoryListParamsActorType string
 
 const (
-	SecurityHistoryListParamsActorTypeMerchantUser SecurityHistoryListParamsActorType = "merchant_user"
-	SecurityHistoryListParamsActorTypeAPIKey       SecurityHistoryListParamsActorType = "api_key"
-	SecurityHistoryListParamsActorTypeOAuthClient  SecurityHistoryListParamsActorType = "oauth_client"
-	SecurityHistoryListParamsActorTypeCustomer     SecurityHistoryListParamsActorType = "customer"
-	SecurityHistoryListParamsActorTypeDodoTeam     SecurityHistoryListParamsActorType = "dodo_team"
-	SecurityHistoryListParamsActorTypeSystem       SecurityHistoryListParamsActorType = "system"
+	SecurityHistoryListParamsActorTypeMerchantUser     SecurityHistoryListParamsActorType = "merchant_user"
+	SecurityHistoryListParamsActorTypeAPIKey           SecurityHistoryListParamsActorType = "api_key"
+	SecurityHistoryListParamsActorTypeOAuthClient      SecurityHistoryListParamsActorType = "oauth_client"
+	SecurityHistoryListParamsActorTypeCustomer         SecurityHistoryListParamsActorType = "customer"
+	SecurityHistoryListParamsActorTypeDodoTeam         SecurityHistoryListParamsActorType = "dodo_team"
+	SecurityHistoryListParamsActorTypeSystem           SecurityHistoryListParamsActorType = "system"
+	SecurityHistoryListParamsActorTypeConnectedAccount SecurityHistoryListParamsActorType = "connected_account"
 )
 
 func (r SecurityHistoryListParamsActorType) IsKnown() bool {
 	switch r {
-	case SecurityHistoryListParamsActorTypeMerchantUser, SecurityHistoryListParamsActorTypeAPIKey, SecurityHistoryListParamsActorTypeOAuthClient, SecurityHistoryListParamsActorTypeCustomer, SecurityHistoryListParamsActorTypeDodoTeam, SecurityHistoryListParamsActorTypeSystem:
+	case SecurityHistoryListParamsActorTypeMerchantUser, SecurityHistoryListParamsActorTypeAPIKey, SecurityHistoryListParamsActorTypeOAuthClient, SecurityHistoryListParamsActorTypeCustomer, SecurityHistoryListParamsActorTypeDodoTeam, SecurityHistoryListParamsActorTypeSystem, SecurityHistoryListParamsActorTypeConnectedAccount:
 		return true
 	}
 	return false
@@ -140,18 +141,19 @@ func (r SecurityHistoryListParamsMode) IsKnown() bool {
 type SecurityHistoryListParamsSurface string
 
 const (
-	SecurityHistoryListParamsSurfaceDashboard      SecurityHistoryListParamsSurface = "dashboard"
-	SecurityHistoryListParamsSurfaceAPI            SecurityHistoryListParamsSurface = "api"
-	SecurityHistoryListParamsSurfaceMcp            SecurityHistoryListParamsSurface = "mcp"
-	SecurityHistoryListParamsSurfaceSentra         SecurityHistoryListParamsSurface = "sentra"
-	SecurityHistoryListParamsSurfaceCustomerPortal SecurityHistoryListParamsSurface = "customer_portal"
-	SecurityHistoryListParamsSurfaceDodoInternal   SecurityHistoryListParamsSurface = "dodo_internal"
-	SecurityHistoryListParamsSurfaceSystem         SecurityHistoryListParamsSurface = "system"
+	SecurityHistoryListParamsSurfaceDashboard              SecurityHistoryListParamsSurface = "dashboard"
+	SecurityHistoryListParamsSurfaceAPI                    SecurityHistoryListParamsSurface = "api"
+	SecurityHistoryListParamsSurfaceMcp                    SecurityHistoryListParamsSurface = "mcp"
+	SecurityHistoryListParamsSurfaceSentra                 SecurityHistoryListParamsSurface = "sentra"
+	SecurityHistoryListParamsSurfaceCustomerPortal         SecurityHistoryListParamsSurface = "customer_portal"
+	SecurityHistoryListParamsSurfaceDodoInternal           SecurityHistoryListParamsSurface = "dodo_internal"
+	SecurityHistoryListParamsSurfaceSystem                 SecurityHistoryListParamsSurface = "system"
+	SecurityHistoryListParamsSurfaceConnectedAccountPortal SecurityHistoryListParamsSurface = "connected_account_portal"
 )
 
 func (r SecurityHistoryListParamsSurface) IsKnown() bool {
 	switch r {
-	case SecurityHistoryListParamsSurfaceDashboard, SecurityHistoryListParamsSurfaceAPI, SecurityHistoryListParamsSurfaceMcp, SecurityHistoryListParamsSurfaceSentra, SecurityHistoryListParamsSurfaceCustomerPortal, SecurityHistoryListParamsSurfaceDodoInternal, SecurityHistoryListParamsSurfaceSystem:
+	case SecurityHistoryListParamsSurfaceDashboard, SecurityHistoryListParamsSurfaceAPI, SecurityHistoryListParamsSurfaceMcp, SecurityHistoryListParamsSurfaceSentra, SecurityHistoryListParamsSurfaceCustomerPortal, SecurityHistoryListParamsSurfaceDodoInternal, SecurityHistoryListParamsSurfaceSystem, SecurityHistoryListParamsSurfaceConnectedAccountPortal:
 		return true
 	}
 	return false
