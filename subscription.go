@@ -1019,9 +1019,9 @@ type UpdateSubscriptionPlanReqParam struct {
 	Metadata param.Field[MetadataParam] `json:"metadata"`
 	// Controls behavior when the plan change payment fails.
 	//
-	//   - `prevent_change`: Keep subscription on current plan until payment succeeds
-	//   - `apply_change` (default): Apply plan change immediately regardless of payment
-	//     outcome
+	// - `prevent_change`: Keep subscription on current plan until payment succeeds
+	// - `apply_change` (default): Apply plan change immediately regardless of payment
+	//   outcome
 	//
 	// With `effective_at: next_billing_date`, the plan change payment replaces the
 	// renewal payment. If that payment fails with `prevent_change`, the plan change is
