@@ -212,6 +212,7 @@ func TestSubscriptionListWithOptionalParams(t *testing.T) {
 		CreatedAtLte:             dodopayments.F(time.Now()),
 		Currency:                 dodopayments.F(dodopayments.SubscriptionListParamsCurrencyAed),
 		CustomerID:               dodopayments.F("customer_id"),
+		InTrial:                  dodopayments.F(true),
 		Locale:                   dodopayments.F("locale"),
 		NextBillingDateGte:       dodopayments.F(time.Now()),
 		NextBillingDateLte:       dodopayments.F(time.Now()),

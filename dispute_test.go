@@ -49,13 +49,21 @@ func TestDisputeListWithOptionalParams(t *testing.T) {
 		option.WithBearerToken("My Bearer Token"),
 	)
 	_, err := client.Disputes.List(context.TODO(), dodopayments.DisputeListParams{
-		CreatedAtGte:  dodopayments.F(time.Now()),
-		CreatedAtLte:  dodopayments.F(time.Now()),
-		CustomerID:    dodopayments.F("customer_id"),
-		DisputeStage:  dodopayments.F(dodopayments.DisputeListParamsDisputeStagePreDispute),
-		DisputeStatus: dodopayments.F(dodopayments.DisputeListParamsDisputeStatusDisputeOpened),
-		PageNumber:    dodopayments.F(int64(0)),
-		PageSize:      dodopayments.F(int64(0)),
+		AmountGte:       dodopayments.F(int64(0)),
+		AmountLte:       dodopayments.F(int64(0)),
+		BillingCountry:  dodopayments.F([]dodopayments.DisputeListParamsBillingCountry{dodopayments.DisputeListParamsBillingCountryAf}),
+		CreatedAtGte:    dodopayments.F(time.Now()),
+		CreatedAtLte:    dodopayments.F(time.Now()),
+		Currency:        dodopayments.F(dodopayments.DisputeListParamsCurrencyAed),
+		CustomerID:      dodopayments.F("customer_id"),
+		DisputeStage:    dodopayments.F(dodopayments.DisputeListParamsDisputeStagePreDispute),
+		DisputeStages:   dodopayments.F([]dodopayments.DisputeStage{dodopayments.DisputeStagePreDispute}),
+		DisputeStatus:   dodopayments.F(dodopayments.DisputeListParamsDisputeStatusDisputeOpened),
+		DisputeStatuses: dodopayments.F([]dodopayments.DisputeStatus{dodopayments.DisputeStatusDisputeOpened}),
+		PageNumber:      dodopayments.F(int64(0)),
+		PageSize:        dodopayments.F(int64(0)),
+		SortBy:          dodopayments.F(dodopayments.DisputeListParamsSortByCreatedAt),
+		SortOrder:       dodopayments.F(dodopayments.DisputeListParamsSortOrderAsc),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error

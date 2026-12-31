@@ -728,6 +728,9 @@ type Subscription struct {
 	TaxInclusive bool `json:"tax_inclusive" api:"required"`
 	// Number of days in the trial period (0 if no trial)
 	TrialPeriodDays int64 `json:"trial_period_days" api:"required"`
+	// The type of the trial. `none` when the subscription has no trial. An imported
+	// subscription shows `none`.
+	TrialType TrialType `json:"trial_type" api:"required"`
 	// Free-text cancellation comment, if any
 	CancellationComment string `json:"cancellation_comment" api:"nullable"`
 	// Customer-supplied churn reason, if any
@@ -770,6 +773,14 @@ type Subscription struct {
 	// (price currency minor units, pre-quantity, pre-tax). Null for a free trial or no
 	// trial.
 	TrialAmount int64 `json:"trial_amount" api:"nullable"`
+	// The time when the trial ends. While the trial runs, it is equal to
+	// `next_billing_date`. After the trial, it is the start of the first paid billing
+	// period, and it does not change. `null` when the subscription has no trial. A
+	// trial runs when `status` is `active` and `trial_end` is after the current time.
+	TrialEnd time.Time `json:"trial_end" api:"nullable" format:"date-time"`
+	// The time when the trial started. This is the activation time of the
+	// subscription. `null` when the subscription has no trial.
+	TrialStart time.Time `json:"trial_start" api:"nullable" format:"date-time"`
 	// When the unbilled usage reaches this amount, Dodo Payments charges the unbilled
 	// usage at once. Represented in the lowest denomination of the subscription
 	// currency. `null` when the subscription has no usage threshold.
@@ -810,6 +821,7 @@ type subscriptionJSON struct {
 	SubscriptionPeriodInterval  apijson.Field
 	TaxInclusive                apijson.Field
 	TrialPeriodDays             apijson.Field
+	TrialType                   apijson.Field
 	CancellationComment         apijson.Field
 	CancellationFeedback        apijson.Field
 	CancelledAt                 apijson.Field
@@ -828,6 +840,8 @@ type subscriptionJSON struct {
 	ScheduledChange             apijson.Field
 	TaxID                       apijson.Field
 	TrialAmount                 apijson.Field
+	TrialEnd                    apijson.Field
+	TrialStart                  apijson.Field
 	UsageThresholdAmount        apijson.Field
 	UsageThresholdFailureAction apijson.Field
 	raw                         string
@@ -941,6 +955,23 @@ const (
 func (r TimeInterval) IsKnown() bool {
 	switch r {
 	case TimeIntervalDay, TimeIntervalWeek, TimeIntervalMonth, TimeIntervalYear:
+		return true
+	}
+	return false
+}
+
+// The type of a trial: no trial, a free trial or a paid trial.
+type TrialType string
+
+const (
+	TrialTypeNone TrialType = "none"
+	TrialTypeFree TrialType = "free"
+	TrialTypePaid TrialType = "paid"
+)
+
+func (r TrialType) IsKnown() bool {
+	switch r {
+	case TrialTypeNone, TrialTypeFree, TrialTypePaid:
 		return true
 	}
 	return false
@@ -1396,6 +1427,9 @@ type SubscriptionListResponse struct {
 	TaxInclusive bool `json:"tax_inclusive" api:"required"`
 	// Number of days in the trial period (0 if no trial)
 	TrialPeriodDays int64 `json:"trial_period_days" api:"required"`
+	// The type of the trial. `none` when the subscription has no trial. An imported
+	// subscription shows `none`.
+	TrialType TrialType `json:"trial_type" api:"required"`
 	// Cancelled timestamp if the subscription is cancelled
 	CancelledAt time.Time `json:"cancelled_at" api:"nullable" format:"date-time"`
 	// The caller that cancelled the subscription or scheduled its cancel. `null` when
@@ -1430,6 +1464,14 @@ type SubscriptionListResponse struct {
 	// (price currency minor units, pre-quantity, pre-tax). Null for a free trial or no
 	// trial.
 	TrialAmount int64 `json:"trial_amount" api:"nullable"`
+	// The time when the trial ends. While the trial runs, it is equal to
+	// `next_billing_date`. After the trial, it is the start of the first paid billing
+	// period, and it does not change. `null` when the subscription has no trial. A
+	// trial runs when `status` is `active` and `trial_end` is after the current time.
+	TrialEnd time.Time `json:"trial_end" api:"nullable" format:"date-time"`
+	// The time when the trial started. This is the activation time of the
+	// subscription. `null` when the subscription has no trial.
+	TrialStart time.Time `json:"trial_start" api:"nullable" format:"date-time"`
 	// When the unbilled usage reaches this amount, Dodo Payments charges the unbilled
 	// usage at once. Represented in the lowest denomination of the subscription
 	// currency. `null` when the subscription has no usage threshold.
@@ -1467,6 +1509,7 @@ type subscriptionListResponseJSON struct {
 	SubscriptionPeriodInterval  apijson.Field
 	TaxInclusive                apijson.Field
 	TrialPeriodDays             apijson.Field
+	TrialType                   apijson.Field
 	CancelledAt                 apijson.Field
 	CancelledBy                 apijson.Field
 	CollectionMethod            apijson.Field
@@ -1481,6 +1524,8 @@ type subscriptionListResponseJSON struct {
 	ScheduledChange             apijson.Field
 	TaxID                       apijson.Field
 	TrialAmount                 apijson.Field
+	TrialEnd                    apijson.Field
+	TrialStart                  apijson.Field
 	UsageThresholdAmount        apijson.Field
 	UsageThresholdFailureAction apijson.Field
 	raw                         string
@@ -2333,6 +2378,11 @@ func (r SubscriptionGetParams) URLQuery() (v url.Values) {
 type SubscriptionUpdateParams struct {
 	Billing param.Field[BillingAddressParam] `json:"billing"`
 	// When set, the subscription will remain active until the end of billing period
+	//
+	// An on-demand subscription has no next billing date. For it, `true` fails with
+	// 400, unless the same request sends `disable_on_demand`. `false` removes a
+	// scheduled cancel. To cancel an on-demand subscription now, send
+	// `status: cancelled`.
 	CancelAtNextBillingDate param.Field[bool]                                 `json:"cancel_at_next_billing_date"`
 	CancelReason            param.Field[SubscriptionUpdateParamsCancelReason] `json:"cancel_reason"`
 	// Free-text cancellation comment (only valid when cancelling or scheduling
@@ -2470,6 +2520,12 @@ type SubscriptionListParams struct {
 	Currency param.Field[SubscriptionListParamsCurrency] `query:"currency"`
 	// Filter by customer id
 	CustomerID param.Field[string] `query:"customer_id"`
+	// Filter by the trial. `true` gives the subscriptions with a trial that runs now:
+	// `status` is `active` and `trial_end` is after the current time. `false` gives
+	// all other subscriptions. For a business with a very large number of
+	// subscriptions, `false` can use all of the time of a list query. Then add a
+	// filter, for example `created_at_gte`.
+	InTrial param.Field[bool] `query:"in_trial"`
 	// Shows the translated name, description and unit of the catalog entities in this
 	// locale. The value must be a code from `GET /locales`, for example `fr`. A field
 	// with no translation, an unknown code, or no code shows the base text.

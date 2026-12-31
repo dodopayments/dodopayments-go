@@ -33,7 +33,8 @@ func NewEntitlementFileService(opts ...option.RequestOption) (r *EntitlementFile
 	return
 }
 
-// Detach a previously-attached file from a `digital_files` entitlement.
+// Detach a previously-attached file from a `digital_files` entitlement. You can
+// also use this endpoint after you delete the entitlement.
 func (r *EntitlementFileService) Delete(ctx context.Context, id string, fileID string, opts ...option.RequestOption) (err error) {
 	opts = slices.Concat(r.Options, opts)
 	opts = append([]option.RequestOption{option.WithHeader("Accept", "*/*")}, opts...)
