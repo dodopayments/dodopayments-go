@@ -289,6 +289,12 @@ type CheckoutSessionFlagsParam struct {
 	//
 	// Default is true
 	AllowTaxID param.Field[bool] `json:"allow_tax_id"`
+	// If false, the customer gets no upsell offers after this purchase.
+	//
+	// The offers come from the live upsell funnel of a product in the cart.
+	//
+	// Default is true
+	AllowUpsell param.Field[bool] `json:"allow_upsell"`
 	// Set to true if a new customer object should be created. By default email is used
 	// to find an existing customer to attach the session to
 	//

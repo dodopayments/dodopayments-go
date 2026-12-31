@@ -33,6 +33,8 @@ type Client struct {
 	Products            *ProductService
 	Misc                *MiscService
 	Discounts           *DiscountService
+	UpsellFunnels       *UpsellFunnelService
+	UpsellJourneys      *UpsellJourneyService
 	Addons              *AddonService
 	Brands              *BrandService
 	Webhooks            *WebhookService
@@ -102,6 +104,8 @@ func NewClient(opts ...option.RequestOption) (r *Client) {
 	r.Products = NewProductService(opts...)
 	r.Misc = NewMiscService(opts...)
 	r.Discounts = NewDiscountService(opts...)
+	r.UpsellFunnels = NewUpsellFunnelService(opts...)
+	r.UpsellJourneys = NewUpsellJourneyService(opts...)
 	r.Addons = NewAddonService(opts...)
 	r.Brands = NewBrandService(opts...)
 	r.Webhooks = NewWebhookService(opts...)

@@ -48,6 +48,7 @@ func TestPaymentNewWithOptionalParams(t *testing.T) {
 			Amount: dodopayments.F(int64(0)),
 		}}),
 		AdaptiveCurrencyFeesInclusive: dodopayments.F(true),
+		AllowUpsell:                   dodopayments.F(true),
 		AllowedPaymentMethodTypes:     dodopayments.F([]dodopayments.PaymentMethodTypes{dodopayments.PaymentMethodTypesACH}),
 		BillingCurrency:               dodopayments.F(dodopayments.CurrencyAed),
 		CustomerBusinessName:          dodopayments.F("customer_business_name"),
@@ -131,6 +132,8 @@ func TestPaymentListWithOptionalParams(t *testing.T) {
 		SubscriptionID:    dodopayments.F("subscription_id"),
 		TotalAmountGte:    dodopayments.F(int64(0)),
 		TotalAmountLte:    dodopayments.F(int64(0)),
+		Upsell:            dodopayments.F(true),
+		UpsellJourneyID:   dodopayments.F("upsell_journey_id"),
 	})
 	if err != nil {
 		var apierr *dodopayments.Error
