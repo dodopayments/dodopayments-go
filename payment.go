@@ -665,8 +665,12 @@ type Payment struct {
 	// processor does not report it.
 	ThreeDSVersion string `json:"three_ds_version" api:"nullable"`
 	// Timestamp when the payment was last updated
-	UpdatedAt time.Time   `json:"updated_at" api:"nullable" format:"date-time"`
-	JSON      paymentJSON `json:"-"`
+	UpdatedAt time.Time `json:"updated_at" api:"nullable" format:"date-time"`
+	// The upsell journey, when the payment is for an upsell offer. The value is null
+	// for each other payment, also for the first payment of the journey. Refer to
+	// `GET /upsell-journeys/{id}`.
+	UpsellJourneyID string      `json:"upsell_journey_id" api:"nullable"`
+	JSON            paymentJSON `json:"-"`
 }
 
 // paymentJSON contains the JSON metadata for the struct [Payment]
@@ -726,6 +730,7 @@ type paymentJSON struct {
 	ThreeDSStatus            apijson.Field
 	ThreeDSVersion           apijson.Field
 	UpdatedAt                apijson.Field
+	UpsellJourneyID          apijson.Field
 	raw                      string
 	ExtraFields              map[string]apijson.Field
 }
@@ -1205,8 +1210,12 @@ type PaymentListResponse struct {
 	ThreeDSStatus ThreeDSStatus `json:"three_ds_status" api:"nullable"`
 	// The 3DS protocol version, for example `2.2.0`. The value is null when the
 	// processor does not report it.
-	ThreeDSVersion string                  `json:"three_ds_version" api:"nullable"`
-	JSON           paymentListResponseJSON `json:"-"`
+	ThreeDSVersion string `json:"three_ds_version" api:"nullable"`
+	// The upsell journey, when the payment is for an upsell offer. The value is null
+	// for each other payment, also for the first payment of the journey. Refer to
+	// `GET /upsell-journeys/{id}`.
+	UpsellJourneyID string                  `json:"upsell_journey_id" api:"nullable"`
+	JSON            paymentListResponseJSON `json:"-"`
 }
 
 // paymentListResponseJSON contains the JSON metadata for the struct
@@ -1246,6 +1255,7 @@ type paymentListResponseJSON struct {
 	ThreeDSFlow              apijson.Field
 	ThreeDSStatus            apijson.Field
 	ThreeDSVersion           apijson.Field
+	UpsellJourneyID          apijson.Field
 	raw                      string
 	ExtraFields              map[string]apijson.Field
 }
@@ -1343,6 +1353,12 @@ type PaymentNewParams struct {
 	// Whether adaptive currency fees should be included in the price (true) or added
 	// on top (false). If not specified, defaults to the business-level setting.
 	AdaptiveCurrencyFeesInclusive param.Field[bool] `json:"adaptive_currency_fees_inclusive"`
+	// If false, the customer gets no upsell offers after this purchase. The offers
+	// come from the live upsell funnel of a product in the cart. You must also set
+	// `payment_link` to true.
+	//
+	// Default is true
+	AllowUpsell param.Field[bool] `json:"allow_upsell"`
 	// List of payment methods allowed during checkout.
 	//
 	// Customers will **never** see payment methods that are **not** in this list.
@@ -1457,6 +1473,12 @@ type PaymentListParams struct {
 	// Get the payments with a `total_amount` that is equal to or less than this value,
 	// in the smallest unit of the payment currency.
 	TotalAmountLte param.Field[int64] `query:"total_amount_lte"`
+	// With `true`, the list has only the payments of accepted upsell offers. With
+	// `false`, the list has only the other payments.
+	Upsell param.Field[bool] `query:"upsell"`
+	// Filter by the upsell journey. The list has each payment of its offers, also a
+	// failed one. It does not have the first payment of the journey.
+	UpsellJourneyID param.Field[string] `query:"upsell_journey_id"`
 }
 
 // URLQuery serializes [PaymentListParams]'s query parameters as `url.Values`.

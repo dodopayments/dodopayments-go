@@ -2246,6 +2246,12 @@ type SubscriptionNewParams struct {
 	Quantity param.Field[int64] `json:"quantity" api:"required"`
 	// Attach addons to this subscription
 	Addons param.Field[[]AttachAddonParam] `json:"addons"`
+	// If false, the customer gets no upsell offers after this purchase. The offers
+	// come from the live upsell funnel of a product in the cart. You must also set
+	// `payment_link` to true.
+	//
+	// Default is true
+	AllowUpsell param.Field[bool] `json:"allow_upsell"`
 	// List of payment methods allowed during checkout.
 	//
 	// Customers will **never** see payment methods that are **not** in this list.
