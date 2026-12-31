@@ -41,6 +41,9 @@ func NewModerationService(opts ...option.RequestOption) (r *ModerationService) {
 // debits the fee from your balance. Each full block is charged within one hour.
 // Screens that do not fill a block stay unbilled until they do. Errors and
 // test-mode screens are free and are not counted.
+//
+// **Test mode.** `test_screens` shows how many of your 100 real test-mode screens
+// remain this week.
 func (r *ModerationService) GetUsage(ctx context.Context, opts ...option.RequestOption) (res *ModerationGetUsageResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "moderation/usage"
@@ -59,10 +62,16 @@ func (r *ModerationService) GetUsage(ctx context.Context, opts ...option.Request
 // **429.** Honour `Retry-After` and retry. A 429 is a throughput limit, not a
 // verdict. A screen that the model does not answer in time is also a 429.
 //
-// **Test mode** returns mock verdicts and never calls the model. The default
-// verdict is `allow`. Put one of these strings in `text` to select another
-// outcome: `dodo_mock_flag` (`flag`), `dodo_mock_deny` (`deny`),
-// `dodo_mock_overloaded` (429) or `dodo_mock_not_ready` (503).
+// **Test mode** gives your business 100 real screens each week, from the same
+// model as live mode. Only a screen that returns a verdict counts. The week starts
+// on Monday at 00:00 UTC. After the 100 screens, test mode returns the mock
+// verdict `allow`. `mock` is true in each mock verdict. Test mode runs few screens
+// at the same time, so parallel screens can get a 429.
+//
+// To select a mock outcome, put one of these strings in `text`: `dodo_mock_flag`
+// (`flag`), `dodo_mock_deny` (`deny`), `dodo_mock_overloaded` (429) or
+// `dodo_mock_not_ready` (503). These screens never call the model and do not use
+// your 100 screens.
 func (r *ModerationService) Screen(ctx context.Context, body ModerationScreenParams, opts ...option.RequestOption) (res *ModerationScreenResponse, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "moderation/screen"
@@ -290,6 +299,9 @@ type ModerationGetUsageResponse struct {
 	// charged within one hour, so this value is 1000 when your unbilled screens fill
 	// whole blocks.
 	ScreensToNextBlock int64 `json:"screens_to_next_block" api:"required"`
+	// Your real test-mode screens for this week. Null in live mode, and when test mode
+	// has no real screens at this time.
+	TestScreens ModerationGetUsageResponseTestScreens `json:"test_screens" api:"required,nullable"`
 	// Billable screens that Dodo Payments has not charged for yet.
 	UnbilledScreens int64                          `json:"unbilled_screens" api:"required"`
 	JSON            moderationGetUsageResponseJSON `json:"-"`
@@ -300,6 +312,7 @@ type ModerationGetUsageResponse struct {
 type moderationGetUsageResponseJSON struct {
 	Daily              apijson.Field
 	ScreensToNextBlock apijson.Field
+	TestScreens        apijson.Field
 	UnbilledScreens    apijson.Field
 	raw                string
 	ExtraFields        map[string]apijson.Field
@@ -338,6 +351,40 @@ func (r moderationGetUsageResponseDailyJSON) RawJSON() string {
 	return r.raw
 }
 
+// Your real test-mode screens for this week. Null in live mode, and when test mode
+// has no real screens at this time.
+type ModerationGetUsageResponseTestScreens struct {
+	// The real test-mode screens that remain this week.
+	Remaining int64 `json:"remaining" api:"required"`
+	// The start of the next week, Monday at 00:00 UTC. `used` then starts at 0 again.
+	ResetsAt time.Time `json:"resets_at" api:"required" format:"date-time"`
+	// The real test-mode screens that you used this week. A screen in progress also
+	// counts. A screen that returns an error does not count.
+	Used int64 `json:"used" api:"required"`
+	// The number of real test-mode screens for each week.
+	WeeklyLimit int64                                     `json:"weekly_limit" api:"required"`
+	JSON        moderationGetUsageResponseTestScreensJSON `json:"-"`
+}
+
+// moderationGetUsageResponseTestScreensJSON contains the JSON metadata for the
+// struct [ModerationGetUsageResponseTestScreens]
+type moderationGetUsageResponseTestScreensJSON struct {
+	Remaining   apijson.Field
+	ResetsAt    apijson.Field
+	Used        apijson.Field
+	WeeklyLimit apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ModerationGetUsageResponseTestScreens) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r moderationGetUsageResponseTestScreensJSON) RawJSON() string {
+	return r.raw
+}
+
 // The verdict of one screen.
 type ModerationScreenResponse struct {
 	// The probability, from 0 to 1, that the screen falls in each category.
@@ -350,6 +397,9 @@ type ModerationScreenResponse struct {
 	Decision ModerationDecision `json:"decision" api:"required"`
 	// The time the screen took, in milliseconds.
 	LatencyMs int64 `json:"latency_ms" api:"required"`
+	// True for a mock verdict of test mode, which does not come from the moderation
+	// model. It is always false in live mode.
+	Mock bool `json:"mock" api:"required"`
 	// True when the text was also screened in a normalized form, with obfuscation such
 	// as invisible or look-alike characters removed.
 	NormalizedApplied bool `json:"normalized_applied" api:"required"`
@@ -375,6 +425,7 @@ type moderationScreenResponseJSON struct {
 	CompoundTriggered apijson.Field
 	Decision          apijson.Field
 	LatencyMs         apijson.Field
+	Mock              apijson.Field
 	NormalizedApplied apijson.Field
 	Notes             apijson.Field
 	Passes            apijson.Field
