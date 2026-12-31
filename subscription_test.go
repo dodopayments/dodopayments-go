@@ -44,6 +44,7 @@ func TestSubscriptionNewWithOptionalParams(t *testing.T) {
 			AddonID:  dodopayments.F("addon_id"),
 			Quantity: dodopayments.F(int64(0)),
 		}}),
+		AllowUpsell:               dodopayments.F(true),
 		AllowedPaymentMethodTypes: dodopayments.F([]dodopayments.PaymentMethodTypes{dodopayments.PaymentMethodTypesACH}),
 		BillingCurrency:           dodopayments.F(dodopayments.CurrencyAed),
 		CustomerBusinessName:      dodopayments.F("customer_business_name"),
