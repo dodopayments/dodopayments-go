@@ -1057,6 +1057,7 @@ func (r EntitlementGetParams) URLQuery() (v url.Values) {
 }
 
 type EntitlementUpdateParams struct {
+	// Send `null` to clear the description. Leave the field out to keep it.
 	Description param.Field[string] `json:"description"`
 	// Integration-specific configuration supplied when creating or updating an
 	// entitlement. The shape required matches the entitlement's `integration_type`.
