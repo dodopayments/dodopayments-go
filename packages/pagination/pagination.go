@@ -46,7 +46,7 @@ func (r *DefaultPageNumberPagination[T]) GetNextPage() (res *DefaultPageNumberPa
 	u := r.cfg.Request.URL
 	currentPage, err := strconv.ParseInt(u.Query().Get("page_number"), 10, 64)
 	if err != nil {
-		currentPage = 1
+		currentPage = 0
 	}
 	cfg := r.cfg.Clone(context.Background())
 	query := cfg.Request.URL.Query()
