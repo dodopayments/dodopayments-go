@@ -152,6 +152,11 @@ type CheckoutSessionCustomizationParam struct {
 	CheckoutVariant param.Field[CheckoutSessionCustomizationCheckoutVariant] `json:"checkout_variant"`
 	// Force the checkout interface to render in a specific language (e.g. `en`, `es`)
 	ForceLanguage param.Field[string] `json:"force_language"`
+	// How the Google Pay button looks in a single-page checkout. `logo_only` hides the
+	// saved cards that Google can show on the button. It does not change the payment.
+	//
+	// Default is `standard`
+	GooglePayButtonStyle param.Field[CheckoutSessionCustomizationGooglePayButtonStyle] `json:"google_pay_button_style"`
 	// How a single-page checkout shows the payment methods. Set it only with
 	// `feature_flags.single_page: true`. Otherwise, Dodo Payments can ignore it or
 	// refuse the request.
@@ -171,6 +176,8 @@ type CheckoutSessionCustomizationParam struct {
 	// Default is true
 	ShowNonExpressPaymentMethods param.Field[bool] `json:"show_non_express_payment_methods"`
 	// Show on demand tag
+	//
+	// This field has no effect, because the checkout does not show the on-demand tag.
 	//
 	// Default is true
 	ShowOnDemandTag param.Field[bool] `json:"show_on_demand_tag"`
@@ -204,6 +211,25 @@ const (
 func (r CheckoutSessionCustomizationCheckoutVariant) IsKnown() bool {
 	switch r {
 	case CheckoutSessionCustomizationCheckoutVariantStandard, CheckoutSessionCustomizationCheckoutVariantExpress:
+		return true
+	}
+	return false
+}
+
+// How the Google Pay button looks in a single-page checkout. `logo_only` hides the
+// saved cards that Google can show on the button. It does not change the payment.
+//
+// Default is `standard`
+type CheckoutSessionCustomizationGooglePayButtonStyle string
+
+const (
+	CheckoutSessionCustomizationGooglePayButtonStyleStandard CheckoutSessionCustomizationGooglePayButtonStyle = "standard"
+	CheckoutSessionCustomizationGooglePayButtonStyleLogoOnly CheckoutSessionCustomizationGooglePayButtonStyle = "logo_only"
+)
+
+func (r CheckoutSessionCustomizationGooglePayButtonStyle) IsKnown() bool {
+	switch r {
+	case CheckoutSessionCustomizationGooglePayButtonStyleStandard, CheckoutSessionCustomizationGooglePayButtonStyleLogoOnly:
 		return true
 	}
 	return false
