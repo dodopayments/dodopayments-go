@@ -47,7 +47,11 @@ func (r *EntitlementGrantService) New(ctx context.Context, id string, body Entit
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s/grants", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -60,11 +64,19 @@ func (r *EntitlementGrantService) Update(ctx context.Context, id string, grantID
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if grantID == "" {
 		err = errors.New("missing required grant_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s/grants/%s", id, grantID)
+	if grantID == "." || grantID == ".." {
+		err = errors.New(`invalid grant_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants/%s", url.PathEscape(id), url.PathEscape(grantID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -78,7 +90,11 @@ func (r *EntitlementGrantService) List(ctx context.Context, id string, query Ent
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s/grants", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants", url.PathEscape(id))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -106,7 +122,11 @@ func (r *EntitlementGrantService) FulfillLicenseKey(ctx context.Context, grantID
 		err = errors.New("missing required grant_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("grants/%s/license-key", grantID)
+	if grantID == "." || grantID == ".." {
+		err = errors.New(`invalid grant_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("grants/%s/license-key", url.PathEscape(grantID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -142,11 +162,19 @@ func (r *EntitlementGrantService) Revoke(ctx context.Context, id string, grantID
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if grantID == "" {
 		err = errors.New("missing required grant_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s/grants/%s", id, grantID)
+	if grantID == "." || grantID == ".." {
+		err = errors.New(`invalid grant_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/grants/%s", url.PathEscape(id), url.PathEscape(grantID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, &res, opts...)
 	return res, err
 }

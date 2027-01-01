@@ -49,7 +49,11 @@ func (r *CustomerEmailService) List(ctx context.Context, customerID string, quer
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/emails", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/emails", url.PathEscape(customerID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -79,11 +83,19 @@ func (r *CustomerEmailService) GetBody(ctx context.Context, customerID string, e
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if emailLogID == "" {
 		err = errors.New("missing required email_log_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/emails/%s/body", customerID, emailLogID)
+	if emailLogID == "." || emailLogID == ".." {
+		err = errors.New(`invalid email_log_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/emails/%s/body", url.PathEscape(customerID), url.PathEscape(emailLogID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
