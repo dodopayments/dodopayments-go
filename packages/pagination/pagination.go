@@ -3,7 +3,6 @@
 package pagination
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -48,7 +47,7 @@ func (r *DefaultPageNumberPagination[T]) GetNextPage() (res *DefaultPageNumberPa
 	if err != nil {
 		currentPage = 0
 	}
-	cfg := r.cfg.Clone(context.Background())
+	cfg := r.cfg.Clone(r.cfg.Context)
 	query := cfg.Request.URL.Query()
 	query.Set("page_number", fmt.Sprintf("%d", currentPage+1))
 	cfg.Request.URL.RawQuery = query.Encode()

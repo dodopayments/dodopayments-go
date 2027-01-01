@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
@@ -42,7 +43,11 @@ func (r *ProductCollectionGroupService) New(ctx context.Context, id string, body
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -54,11 +59,19 @@ func (r *ProductCollectionGroupService) Update(ctx context.Context, id string, g
 		err = errors.New("missing required id parameter")
 		return err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if groupID == "" {
 		err = errors.New("missing required group_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups/%s", id, groupID)
+	if groupID == "." || groupID == ".." {
+		err = errors.New(`invalid group_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups/%s", url.PathEscape(id), url.PathEscape(groupID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, nil, opts...)
 	return err
 }
@@ -70,11 +83,19 @@ func (r *ProductCollectionGroupService) Delete(ctx context.Context, id string, g
 		err = errors.New("missing required id parameter")
 		return err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if groupID == "" {
 		err = errors.New("missing required group_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups/%s", id, groupID)
+	if groupID == "." || groupID == ".." {
+		err = errors.New(`invalid group_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups/%s", url.PathEscape(id), url.PathEscape(groupID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

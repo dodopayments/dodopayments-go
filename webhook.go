@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/dodopayments/dodopayments-go/internal"
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
 	"github.com/dodopayments/dodopayments-go/internal/apiquery"
 	"github.com/dodopayments/dodopayments-go/internal/param"
@@ -58,7 +59,11 @@ func (r *WebhookService) Get(ctx context.Context, webhookID string, opts ...opti
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("webhooks/%s", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("webhooks/%s", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -70,7 +75,11 @@ func (r *WebhookService) Update(ctx context.Context, webhookID string, body Webh
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("webhooks/%s", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("webhooks/%s", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -106,7 +115,11 @@ func (r *WebhookService) Delete(ctx context.Context, webhookID string, opts ...o
 		err = errors.New("missing required webhook_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("webhooks/%s", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("webhooks/%s", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -118,7 +131,11 @@ func (r *WebhookService) GetSecret(ctx context.Context, webhookID string, opts .
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("webhooks/%s/secret", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("webhooks/%s/secret", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -146,7 +163,7 @@ func (r *WebhookService) Unwrap(payload []byte, headers http.Header, opts ...opt
 	if err != nil {
 		return nil, err
 	}
-	err = wh.Verify(payload, headers)
+	err = wh.Verify(payload, internal.WebhookHeaders(headers))
 	if err != nil {
 		return nil, err
 	}
@@ -5936,6 +5953,10 @@ func (r unsafeUnwrapWebhookEventJSON) RawJSON() string {
 
 func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 	*r = UnsafeUnwrapWebhookEvent{}
+	if event := gjson.ParseBytes(data); event.IsObject() && !UnsafeUnwrapWebhookEventType(event.Get("type").String()).IsKnown() {
+		// This version has no type for the event, so the union stays nil.
+		return apijson.UnmarshalRoot(data, r)
+	}
 	err = apijson.UnmarshalRoot(data, &r.union)
 	if err != nil {
 		return err
@@ -5945,6 +5966,8 @@ func (r *UnsafeUnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 
 // AsUnion returns a [UnsafeUnwrapWebhookEventUnion] interface which you can cast
 // to the specific types for more type safety.
+//
+// It returns nil for an event type that this version does not know.
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],
@@ -6542,6 +6565,10 @@ func (r unwrapWebhookEventJSON) RawJSON() string {
 
 func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 	*r = UnwrapWebhookEvent{}
+	if event := gjson.ParseBytes(data); event.IsObject() && !UnwrapWebhookEventType(event.Get("type").String()).IsKnown() {
+		// This version has no type for the event, so the union stays nil.
+		return apijson.UnmarshalRoot(data, r)
+	}
 	err = apijson.UnmarshalRoot(data, &r.union)
 	if err != nil {
 		return err
@@ -6551,6 +6578,8 @@ func (r *UnwrapWebhookEvent) UnmarshalJSON(data []byte) (err error) {
 
 // AsUnion returns a [UnwrapWebhookEventUnion] interface which you can cast to the
 // specific types for more type safety.
+//
+// It returns nil for an event type that this version does not know.
 //
 // Possible runtime types of the union are [AbandonedCheckoutDetectedWebhookEvent],
 // [AbandonedCheckoutRecoveredWebhookEvent], [CheckoutSessionBlockedWebhookEvent],

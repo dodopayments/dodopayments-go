@@ -57,7 +57,11 @@ func (r *CustomerService) Get(ctx context.Context, customerID string, opts ...op
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -68,7 +72,11 @@ func (r *CustomerService) Update(ctx context.Context, customerID string, body Cu
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -101,11 +109,19 @@ func (r *CustomerService) DeletePaymentMethod(ctx context.Context, customerID st
 		err = errors.New("missing required customer_id parameter")
 		return err
 	}
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if paymentMethodID == "" {
 		err = errors.New("missing required payment_method_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("customers/%s/payment-methods/%s", customerID, paymentMethodID)
+	if paymentMethodID == "." || paymentMethodID == ".." {
+		err = errors.New(`invalid payment_method_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("customers/%s/payment-methods/%s", url.PathEscape(customerID), url.PathEscape(paymentMethodID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -117,7 +133,11 @@ func (r *CustomerService) ListCreditEntitlements(ctx context.Context, customerID
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/credit-entitlements", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/credit-entitlements", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -132,7 +152,11 @@ func (r *CustomerService) ListEntitlementGrants(ctx context.Context, customerID 
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/entitlement-grants", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/entitlement-grants", url.PathEscape(customerID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -158,7 +182,11 @@ func (r *CustomerService) ListEntitlements(ctx context.Context, customerID strin
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/entitlements", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/entitlements", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -169,7 +197,11 @@ func (r *CustomerService) GetPaymentMethods(ctx context.Context, customerID stri
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/payment-methods", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/payment-methods", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }

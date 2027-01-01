@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
@@ -40,11 +41,19 @@ func (r *ProductCollectionGroupItemService) New(ctx context.Context, id string, 
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if groupID == "" {
 		err = errors.New("missing required group_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups/%s/items", id, groupID)
+	if groupID == "." || groupID == ".." {
+		err = errors.New(`invalid group_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups/%s/items", url.PathEscape(id), url.PathEscape(groupID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -56,15 +65,27 @@ func (r *ProductCollectionGroupItemService) Update(ctx context.Context, id strin
 		err = errors.New("missing required id parameter")
 		return err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if groupID == "" {
 		err = errors.New("missing required group_id parameter")
+		return err
+	}
+	if groupID == "." || groupID == ".." {
+		err = errors.New(`invalid group_id parameter: it must not be "." or ".."`)
 		return err
 	}
 	if itemID == "" {
 		err = errors.New("missing required item_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups/%s/items/%s", id, groupID, itemID)
+	if itemID == "." || itemID == ".." {
+		err = errors.New(`invalid item_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups/%s/items/%s", url.PathEscape(id), url.PathEscape(groupID), url.PathEscape(itemID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, nil, opts...)
 	return err
 }
@@ -76,15 +97,27 @@ func (r *ProductCollectionGroupItemService) Delete(ctx context.Context, id strin
 		err = errors.New("missing required id parameter")
 		return err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if groupID == "" {
 		err = errors.New("missing required group_id parameter")
+		return err
+	}
+	if groupID == "." || groupID == ".." {
+		err = errors.New(`invalid group_id parameter: it must not be "." or ".."`)
 		return err
 	}
 	if itemID == "" {
 		err = errors.New("missing required item_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s/groups/%s/items/%s", id, groupID, itemID)
+	if itemID == "." || itemID == ".." {
+		err = errors.New(`invalid item_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s/groups/%s/items/%s", url.PathEscape(id), url.PathEscape(groupID), url.PathEscape(itemID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

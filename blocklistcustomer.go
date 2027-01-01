@@ -53,7 +53,11 @@ func (r *BlocklistCustomerService) Get(ctx context.Context, entryID string, opts
 		err = errors.New("missing required entry_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("blocklist/customers/%s", entryID)
+	if entryID == "." || entryID == ".." {
+		err = errors.New(`invalid entry_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("blocklist/customers/%s", url.PathEscape(entryID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -86,7 +90,11 @@ func (r *BlocklistCustomerService) Delete(ctx context.Context, entryID string, o
 		err = errors.New("missing required entry_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("blocklist/customers/%s", entryID)
+	if entryID == "." || entryID == ".." {
+		err = errors.New(`invalid entry_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("blocklist/customers/%s", url.PathEscape(entryID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

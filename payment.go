@@ -52,7 +52,11 @@ func (r *PaymentService) Get(ctx context.Context, paymentID string, opts ...opti
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payments/%s", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payments/%s", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -84,7 +88,11 @@ func (r *PaymentService) Cancel(ctx context.Context, paymentID string, opts ...o
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payments/%s/cancel", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payments/%s/cancel", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -95,7 +103,11 @@ func (r *PaymentService) GetLineItems(ctx context.Context, paymentID string, que
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payments/%s/line-items", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payments/%s/line-items", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -106,7 +118,11 @@ func (r *PaymentService) GetRetryState(ctx context.Context, paymentID string, op
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payments/%s/retry", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payments/%s/retry", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -117,7 +133,11 @@ func (r *PaymentService) Retry(ctx context.Context, paymentID string, opts ...op
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payments/%s/retry", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payments/%s/retry", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
