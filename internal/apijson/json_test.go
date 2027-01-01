@@ -113,12 +113,12 @@ type Union interface {
 
 type Inline struct {
 	InlineField Primitives `json:"-,inline"`
-	JSON        InlineJSON `json:"-,metadata"`
+	JSON        InlineJSON `json:"-" api:"metadata"`
 }
 
 type InlineArray struct {
 	InlineField []string   `json:"-,inline"`
-	JSON        InlineJSON `json:"-,metadata"`
+	JSON        InlineJSON `json:"-" api:"metadata"`
 }
 
 type InlineJSON struct {
