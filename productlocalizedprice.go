@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -41,7 +42,11 @@ func (r *ProductLocalizedPriceService) New(ctx context.Context, productID string
 		err = errors.New("missing required product_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("products/%s/localized-prices", productID)
+	if productID == "." || productID == ".." {
+		err = errors.New(`invalid product_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("products/%s/localized-prices", url.PathEscape(productID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -52,11 +57,19 @@ func (r *ProductLocalizedPriceService) Get(ctx context.Context, productID string
 		err = errors.New("missing required product_id parameter")
 		return nil, err
 	}
+	if productID == "." || productID == ".." {
+		err = errors.New(`invalid product_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if id == "" {
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("products/%s/localized-prices/%s", productID, id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("products/%s/localized-prices/%s", url.PathEscape(productID), url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -67,11 +80,19 @@ func (r *ProductLocalizedPriceService) Update(ctx context.Context, productID str
 		err = errors.New("missing required product_id parameter")
 		return nil, err
 	}
+	if productID == "." || productID == ".." {
+		err = errors.New(`invalid product_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if id == "" {
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("products/%s/localized-prices/%s", productID, id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("products/%s/localized-prices/%s", url.PathEscape(productID), url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -82,7 +103,11 @@ func (r *ProductLocalizedPriceService) List(ctx context.Context, productID strin
 		err = errors.New("missing required product_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("products/%s/localized-prices", productID)
+	if productID == "." || productID == ".." {
+		err = errors.New(`invalid product_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("products/%s/localized-prices", url.PathEscape(productID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -94,11 +119,19 @@ func (r *ProductLocalizedPriceService) Archive(ctx context.Context, productID st
 		err = errors.New("missing required product_id parameter")
 		return err
 	}
+	if productID == "." || productID == ".." {
+		err = errors.New(`invalid product_id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if id == "" {
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("products/%s/localized-prices/%s", productID, id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("products/%s/localized-prices/%s", url.PathEscape(productID), url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

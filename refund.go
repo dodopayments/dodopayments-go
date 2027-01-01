@@ -51,7 +51,11 @@ func (r *RefundService) Get(ctx context.Context, refundID string, opts ...option
 		err = errors.New("missing required refund_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("refunds/%s", refundID)
+	if refundID == "." || refundID == ".." {
+		err = errors.New(`invalid refund_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("refunds/%s", url.PathEscape(refundID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

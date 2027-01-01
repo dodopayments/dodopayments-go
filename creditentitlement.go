@@ -122,7 +122,11 @@ func (r *CreditEntitlementService) Get(ctx context.Context, id string, query Cre
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -190,7 +194,11 @@ func (r *CreditEntitlementService) Update(ctx context.Context, id string, body C
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, nil, opts...)
 	return err
 }
@@ -275,7 +283,11 @@ func (r *CreditEntitlementService) Delete(ctx context.Context, id string, opts .
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -327,7 +339,11 @@ func (r *CreditEntitlementService) Undelete(ctx context.Context, id string, opts
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/undelete", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/undelete", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, nil, opts...)
 	return err
 }
