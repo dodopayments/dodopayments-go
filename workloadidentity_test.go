@@ -38,7 +38,9 @@ type wifServer struct {
 	expiresIn     int
 	exchangeDelay time.Duration
 	exchangeFail  bool
-	apiStatus     func(call int32) int
+	// exchangeStatus returns the status and the Retry-After header of a failed exchange, or 0 for a good one.
+	exchangeStatus func(call int32) (int, string)
+	apiStatus      func(call int32) int
 
 	mu          sync.Mutex
 	exchangeErr string
@@ -71,6 +73,14 @@ func (s *wifServer) handle(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(http.StatusForbidden)
 			_, _ = w.Write([]byte(`{"error":"invalid_grant","error_description":"The subject token does not match the mapping"}`))
 			return
+		}
+		if s.exchangeStatus != nil {
+			if status, retryAfter := s.exchangeStatus(n); status != 0 {
+				w.Header().Set("Retry-After", retryAfter)
+				w.WriteHeader(status)
+				_, _ = w.Write([]byte("an edge server can reply without JSON"))
+				return
+			}
 		}
 		var body map[string]any
 		err := json.NewDecoder(r.Body).Decode(&body)
@@ -245,6 +255,135 @@ func TestWorkloadIdentityExchangeForbidden(t *testing.T) {
 	}
 	if got := server.apiCalls.Load(); got != 0 {
 		t.Errorf("expected no API calls, got %d", got)
+	}
+}
+
+func TestWorkloadIdentityExchangeIsRetried(t *testing.T) {
+	for _, status := range []int{
+		http.StatusRequestTimeout, http.StatusConflict, http.StatusTooManyRequests,
+		http.StatusInternalServerError, http.StatusServiceUnavailable,
+	} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			server := newWIFServer(t)
+			server.exchangeStatus = func(call int32) (int, string) {
+				if call <= 2 {
+					return status, "0"
+				}
+				return 0, ""
+			}
+			if err := wifCall(server.client()); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			server.checkExchanges(t)
+			if got := server.exchanges.Load(); got != 3 {
+				t.Errorf("expected 3 exchanges, got %d", got)
+			}
+			if got := server.apiCalls.Load(); got != 1 {
+				t.Errorf("expected 1 API call, got %d", got)
+			}
+		})
+	}
+}
+
+func TestWorkloadIdentityExchangeUsesMaxRetries(t *testing.T) {
+	server := newWIFServer(t)
+	server.exchangeStatus = func(int32) (int, string) { return http.StatusTooManyRequests, "0" }
+	err := wifCall(server.client(option.WithMaxRetries(1)))
+	var apiErr *dodopayments.Error
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("expected a 429 API error, got %v", err)
+	}
+	if got := server.exchanges.Load(); got != 2 {
+		t.Errorf("expected 2 exchanges, got %d", got)
+	}
+	if got := server.apiCalls.Load(); got != 0 {
+		t.Errorf("expected no API calls, got %d", got)
+	}
+}
+
+// The deadline is shorter than a wrong wait: 6 normal delays take at least 17 seconds.
+func TestWorkloadIdentityExchangeRetryAfter(t *testing.T) {
+	const normalDelay = 375 * time.Millisecond // the first delay without Retry-After, with the largest jitter
+	for _, tc := range []struct {
+		retryAfter string
+		retries    int
+		minWait    time.Duration
+	}{
+		{retryAfter: "0", retries: 6},
+		{retryAfter: "1", retries: 1, minWait: time.Second},
+		{retryAfter: "61", retries: 1, minWait: normalDelay},
+		{retryAfter: "-1", retries: 1, minWait: normalDelay},
+		{retryAfter: "Wed, 21 Oct 2015 07:28:00 GMT", retries: 1, minWait: normalDelay},
+		{retryAfter: "soon", retries: 1, minWait: normalDelay},
+	} {
+		t.Run(tc.retryAfter, func(t *testing.T) {
+			server := newWIFServer(t)
+			server.exchangeStatus = func(call int32) (int, string) {
+				if int(call) <= tc.retries {
+					return http.StatusTooManyRequests, tc.retryAfter
+				}
+				return 0, ""
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			start := time.Now()
+			var res map[string]any
+			if err := server.client(option.WithMaxRetries(tc.retries)).Get(ctx, "ping", nil, &res); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := time.Since(start); got < tc.minWait {
+				t.Errorf("expected a wait of at least %s, got %s", tc.minWait, got)
+			}
+		})
+	}
+}
+
+func TestWorkloadIdentityExchangeWaitStopsWhenTheContextIsCanceled(t *testing.T) {
+	server := newWIFServer(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	server.exchangeStatus = func(int32) (int, string) {
+		time.AfterFunc(100*time.Millisecond, cancel)
+		return http.StatusTooManyRequests, "60"
+	}
+	start := time.Now()
+	var res map[string]any
+	err := server.client().Get(ctx, "ping", nil, &res)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context.Canceled, got %v", err)
+	}
+	if got := time.Since(start); got > 30*time.Second {
+		t.Errorf("the client waited %s after the cancel", got)
+	}
+	if got := server.exchanges.Load(); got != 1 {
+		t.Errorf("expected 1 exchange, got %d", got)
+	}
+}
+
+func TestWorkloadIdentitySubjectTokenRequestHasATimeLimit(t *testing.T) {
+	newWIFServer(t)
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://token.example.com")
+	t.Setenv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request-token")
+	transport := http.DefaultClient.Transport
+	t.Cleanup(func() { http.DefaultClient.Transport = transport })
+	for name, provider := range map[string]option.SubjectTokenProvider{
+		"GitHubActions": workloadidentity.GitHubActions(""),
+		"GCP":           workloadidentity.GCP(""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var limited bool
+			http.DefaultClient.Transport = &closureTransport{fn: func(req *http.Request) (*http.Response, error) {
+				deadline, ok := req.Context().Deadline()
+				limited = ok && time.Until(deadline) <= 10*time.Second
+				return nil, errors.New("no network in tests")
+			}}
+			if _, err := provider.SubjectToken(context.Background(), "https://test.dodopayments.com"); err == nil {
+				t.Error("expected the error of the transport")
+			}
+			if !limited {
+				t.Error("the request has no time limit of 10 seconds or less")
+			}
+		})
 	}
 }
 
