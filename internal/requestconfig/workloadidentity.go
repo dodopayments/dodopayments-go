@@ -24,6 +24,10 @@ const (
 	workloadIdentityProviderIDEnv = "DODO_PAYMENTS_IDENTITY_PROVIDER_ID"
 	workloadIdentityAPIKeyEnv     = "DODO_PAYMENTS_API_KEY"
 	workloadIdentityRefreshWindow = 5 * time.Minute
+	// workloadIdentityMaxRetryAfter is the longest Retry-After that the client follows after a failed token exchange.
+	workloadIdentityMaxRetryAfter = 60 * time.Second
+	// subjectTokenTimeout is the time limit of one request for a subject token.
+	subjectTokenTimeout = 10 * time.Second
 )
 
 // SubjectTokenProvider supplies the subject token (a JWT) that the client
@@ -65,6 +69,17 @@ type workloadIdentityError struct{ err error }
 
 func (e *workloadIdentityError) Error() string { return e.err.Error() }
 func (e *workloadIdentityError) Unwrap() error { return e.err }
+
+// workloadIdentityRetryAfter returns the delay that the response to a failed token exchange asks for. It ignores a
+// value that is not from 0 to 60 seconds. The request then uses its normal delay.
+func workloadIdentityRetryAfter(err error) (time.Duration, bool) {
+	var apiErr *apierror.Error
+	if !errors.As(err, &apiErr) {
+		return 0, false
+	}
+	delay, ok := parseRetryAfterHeader(apiErr.Response)
+	return delay, ok && delay >= 0 && delay <= workloadIdentityMaxRetryAfter
+}
 
 // WithWorkloadIdentityFromEnvironment marks the bearer token that the
 // environment supplies, and uses workload identity when the environment has an
@@ -188,7 +203,7 @@ func (s *WorkloadIdentityState) token(cfg *RequestConfig, next middlewareNext, c
 		req.Header.Set(k, v)
 	}
 
-	// A transport error or a 5xx status goes back to the retry loop of the request.
+	// A transport error or a status that the client retries goes back to the retry loop of the request.
 	res, err := next(req)
 	if err != nil {
 		return "", fmt.Errorf("requestconfig: workload identity token exchange failed: %w", err)
@@ -204,7 +219,7 @@ func (s *WorkloadIdentityState) token(cfg *RequestConfig, next middlewareNext, c
 		if err := apiErr.UnmarshalJSON(contents); err != nil {
 			return "", &workloadIdentityError{err}
 		}
-		if res.StatusCode >= 500 {
+		if shouldRetry(req, res) {
 			return "", apiErr
 		}
 		return "", &workloadIdentityError{apiErr}
@@ -335,6 +350,8 @@ func GCPSubjectTokenProvider(audience string) SubjectTokenProvider {
 }
 
 func getSubjectToken(ctx context.Context, u string, header http.Header) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(ctx, subjectTokenTimeout)
+	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
 		return nil, err
@@ -412,7 +429,7 @@ func VercelSubjectTokenProvider(audience string) SubjectTokenProvider {
 		if err != nil {
 			return "", err
 		}
-		ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, subjectTokenTimeout)
 		defer cancel()
 		req, err := http.NewRequestWithContext(ctx, http.MethodPost, vercelTokenExchangeURL, bytes.NewReader(body))
 		if err != nil {
