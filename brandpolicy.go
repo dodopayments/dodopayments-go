@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -42,7 +43,11 @@ func (r *BrandPolicyService) Get(ctx context.Context, id string, opts ...option.
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s/policies", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s/policies", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -56,7 +61,11 @@ func (r *BrandPolicyService) Update(ctx context.Context, id string, body BrandPo
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s/policies", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s/policies", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }

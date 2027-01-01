@@ -56,7 +56,11 @@ func (r *MeterService) Get(ctx context.Context, id string, query MeterGetParams,
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("meters/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("meters/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -67,7 +71,11 @@ func (r *MeterService) Update(ctx context.Context, id string, body MeterUpdatePa
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("meters/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("meters/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -100,7 +108,11 @@ func (r *MeterService) Archive(ctx context.Context, id string, opts ...option.Re
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("meters/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("meters/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -112,7 +124,11 @@ func (r *MeterService) Unarchive(ctx context.Context, id string, opts ...option.
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("meters/%s/unarchive", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("meters/%s/unarchive", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, nil, opts...)
 	return err
 }

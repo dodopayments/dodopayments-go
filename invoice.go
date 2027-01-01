@@ -61,7 +61,11 @@ func (r *InvoiceService) Get(ctx context.Context, invoiceID string, opts ...opti
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -76,7 +80,11 @@ func (r *InvoiceService) Update(ctx context.Context, invoiceID string, params In
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, params, &res, opts...)
 	return res, err
 }
@@ -117,7 +125,11 @@ func (r *InvoiceService) Delete(ctx context.Context, invoiceID string, body Invo
 		err = errors.New("missing required invoice_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("billing/invoices/%s", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("billing/invoices/%s", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -129,7 +141,11 @@ func (r *InvoiceService) AddNote(ctx context.Context, invoiceID string, body Inv
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/notes", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/notes", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -142,7 +158,11 @@ func (r *InvoiceService) NewHostedLink(ctx context.Context, invoiceID string, op
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/hosted-link", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/hosted-link", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -155,7 +175,11 @@ func (r *InvoiceService) Duplicate(ctx context.Context, invoiceID string, opts .
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/duplicate", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/duplicate", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -171,7 +195,11 @@ func (r *InvoiceService) Finalize(ctx context.Context, invoiceID string, params 
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/finalize", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/finalize", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -183,7 +211,11 @@ func (r *InvoiceService) ListEvents(ctx context.Context, invoiceID string, opts 
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/events", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/events", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -198,7 +230,11 @@ func (r *InvoiceService) MarkUncollectable(ctx context.Context, invoiceID string
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/mark-uncollectable", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/mark-uncollectable", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -220,7 +256,11 @@ func (r *InvoiceService) PreviewExisting(ctx context.Context, invoiceID string, 
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/preview", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/preview", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -235,7 +275,11 @@ func (r *InvoiceService) Retry(ctx context.Context, invoiceID string, body Invoi
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/retry", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/retry", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -250,7 +294,11 @@ func (r *InvoiceService) Send(ctx context.Context, invoiceID string, body Invoic
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/send", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/send", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -265,7 +313,11 @@ func (r *InvoiceService) UpdateDunning(ctx context.Context, invoiceID string, pa
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/dunning", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/dunning", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, params, &res, opts...)
 	return res, err
 }
@@ -281,7 +333,11 @@ func (r *InvoiceService) Void(ctx context.Context, invoiceID string, body Invoic
 		err = errors.New("missing required invoice_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("billing/invoices/%s/void", invoiceID)
+	if invoiceID == "." || invoiceID == ".." {
+		err = errors.New(`invalid invoice_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("billing/invoices/%s/void", url.PathEscape(invoiceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
