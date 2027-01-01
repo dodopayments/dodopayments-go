@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -42,7 +43,11 @@ func (r *DisputeEvidenceFileService) New(ctx context.Context, disputeID string, 
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s/evidence-files", disputeID)
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/evidence-files", url.PathEscape(disputeID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }

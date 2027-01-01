@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 
+	"github.com/dodopayments/dodopayments-go/internal"
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
 )
 
@@ -39,15 +40,17 @@ func (r *Error) Error() string {
 	return fmt.Sprintf("%s \"%s\": %d %s %s", r.Request.Method, r.Request.URL, r.Response.StatusCode, http.StatusText(r.Response.StatusCode), r.JSON.RawJSON())
 }
 
+// DumpRequest returns the HTTP request as text, without credentials.
 func (r *Error) DumpRequest(body bool) []byte {
 	if r.Request.GetBody != nil {
 		r.Request.Body, _ = r.Request.GetBody()
 	}
 	out, _ := httputil.DumpRequestOut(r.Request, body)
-	return out
+	return internal.RedactDump(out)
 }
 
+// DumpResponse returns the HTTP response as text, without credentials.
 func (r *Error) DumpResponse(body bool) []byte {
 	out, _ := httputil.DumpResponse(r.Response, body)
-	return out
+	return internal.RedactDump(out)
 }
