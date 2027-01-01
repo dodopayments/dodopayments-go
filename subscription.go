@@ -54,7 +54,11 @@ func (r *SubscriptionService) Get(ctx context.Context, subscriptionID string, qu
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -65,7 +69,11 @@ func (r *SubscriptionService) Update(ctx context.Context, subscriptionID string,
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -98,7 +106,11 @@ func (r *SubscriptionService) CancelChangePlan(ctx context.Context, subscription
 		err = errors.New("missing required subscription_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("subscriptions/%s/change-plan/scheduled", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("subscriptions/%s/change-plan/scheduled", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -109,7 +121,11 @@ func (r *SubscriptionService) ChangePlan(ctx context.Context, subscriptionID str
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/change-plan", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/change-plan", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -120,7 +136,11 @@ func (r *SubscriptionService) Charge(ctx context.Context, subscriptionID string,
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/charge", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/charge", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -131,7 +151,11 @@ func (r *SubscriptionService) PreviewChangePlan(ctx context.Context, subscriptio
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/change-plan/preview", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/change-plan/preview", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -142,7 +166,11 @@ func (r *SubscriptionService) GetCreditUsage(ctx context.Context, subscriptionID
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/credit-usage", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/credit-usage", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -156,7 +184,11 @@ func (r *SubscriptionService) GetUpcomingInvoice(ctx context.Context, subscripti
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/upcoming-invoice", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/upcoming-invoice", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -211,7 +243,11 @@ func (r *SubscriptionService) GetUsageHistory(ctx context.Context, subscriptionI
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/usage-history", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/usage-history", url.PathEscape(subscriptionID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -292,7 +328,11 @@ func (r *SubscriptionService) UpdatePaymentMethod(ctx context.Context, subscript
 		err = errors.New("missing required subscription_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("subscriptions/%s/update-payment-method", subscriptionID)
+	if subscriptionID == "." || subscriptionID == ".." {
+		err = errors.New(`invalid subscription_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("subscriptions/%s/update-payment-method", url.PathEscape(subscriptionID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }

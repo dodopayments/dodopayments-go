@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -41,7 +42,11 @@ func (r *BlocklistCustomerNoteService) New(ctx context.Context, entryID string, 
 		err = errors.New("missing required entry_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("blocklist/customers/%s/notes", entryID)
+	if entryID == "." || entryID == ".." {
+		err = errors.New(`invalid entry_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("blocklist/customers/%s/notes", url.PathEscape(entryID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -52,11 +57,19 @@ func (r *BlocklistCustomerNoteService) Update(ctx context.Context, entryID strin
 		err = errors.New("missing required entry_id parameter")
 		return nil, err
 	}
+	if entryID == "." || entryID == ".." {
+		err = errors.New(`invalid entry_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if noteID == "" {
 		err = errors.New("missing required note_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("blocklist/customers/%s/notes/%s", entryID, noteID)
+	if noteID == "." || noteID == ".." {
+		err = errors.New(`invalid note_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("blocklist/customers/%s/notes/%s", url.PathEscape(entryID), url.PathEscape(noteID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }

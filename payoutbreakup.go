@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
@@ -51,7 +52,11 @@ func (r *PayoutBreakupService) Get(ctx context.Context, payoutID string, opts ..
 		err = errors.New("missing required payout_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payouts/%s/breakup", payoutID)
+	if payoutID == "." || payoutID == ".." {
+		err = errors.New(`invalid payout_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payouts/%s/breakup", url.PathEscape(payoutID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
