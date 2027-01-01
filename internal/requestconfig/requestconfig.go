@@ -472,6 +472,10 @@ func (cfg *RequestConfig) Execute() (err error) {
 		if !shouldRetry(cfg.Request, res) || retryCount >= cfg.MaxRetries {
 			break
 		}
+		delay := retryDelay(res, retryCount)
+		if exchangeDelay, ok := workloadIdentityRetryAfter(err); ok {
+			delay = exchangeDelay
+		}
 
 		// Prepare next request and wait for the retry delay
 		if cfg.Request.GetBody != nil {
@@ -494,7 +498,7 @@ func (cfg *RequestConfig) Execute() (err error) {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(retryDelay(res, retryCount)):
+		case <-time.After(delay):
 		}
 	}
 
