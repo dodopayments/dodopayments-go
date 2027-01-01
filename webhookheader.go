@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
@@ -41,7 +42,11 @@ func (r *WebhookHeaderService) Get(ctx context.Context, webhookID string, opts .
 		err = errors.New("missing required webhook_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("webhooks/%s/headers", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("webhooks/%s/headers", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -54,7 +59,11 @@ func (r *WebhookHeaderService) Update(ctx context.Context, webhookID string, bod
 		err = errors.New("missing required webhook_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("webhooks/%s/headers", webhookID)
+	if webhookID == "." || webhookID == ".." {
+		err = errors.New(`invalid webhook_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("webhooks/%s/headers", url.PathEscape(webhookID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, nil, opts...)
 	return err
 }
