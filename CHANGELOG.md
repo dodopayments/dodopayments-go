@@ -1,17 +1,5 @@
 # Changelog
 
-## [1.133.1](https://github.com/dodopayments/dodopayments-go/compare/v1.133.0...v1.133.1) (2027-01-01)
-
-
-### Bug Fixes
-
-* **auth:** retry the workload identity token exchange on 408, 409 and 429, and follow Retry-After up to 60 seconds ([9a27ba4](https://github.com/dodopayments/dodopayments-go/commit/9a27ba4f1dc416ef030130eb6ebd7b555aea6e8d))
-
-
-### Documentation
-
-* name security@dodopayments.com in SECURITY.md ([9a27ba4](https://github.com/dodopayments/dodopayments-go/commit/9a27ba4f1dc416ef030130eb6ebd7b555aea6e8d))
-
 ## [1.133.0](https://github.com/dodopayments/dodopayments-go/compare/v1.132.0...v1.133.0) (2026-12-31)
 
 
