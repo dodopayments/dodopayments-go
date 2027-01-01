@@ -5,7 +5,7 @@
 
 ### Bug Fixes
 
-* **deps:** update tidwall/match to 1.2.3 and tidwall/pretty to 1.3.2. If you call gjson with its [@pretty](https://github.com/pretty) modifier, it now prints small objects on one line ([e6bed6b](https://github.com/dodopayments/dodopayments-go/commit/e6bed6bd8bbac28e380fcb1b9dae8e0d95c3fe86))
+* **deps:** update tidwall/match to 1.2.3 and tidwall/pretty to 1.3.2. If you call gjson with its `pretty` modifier, it now prints small objects on one line ([e6bed6b](https://github.com/dodopayments/dodopayments-go/commit/e6bed6bd8bbac28e380fcb1b9dae8e0d95c3fe86))
 
 ## [1.133.1](https://github.com/dodopayments/dodopayments-go/compare/v1.133.0...v1.133.1) (2027-01-01)
 
