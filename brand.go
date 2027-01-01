@@ -53,7 +53,11 @@ func (r *BrandService) Get(ctx context.Context, id string, opts ...option.Reques
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -64,7 +68,11 @@ func (r *BrandService) Update(ctx context.Context, id string, body BrandUpdatePa
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -85,7 +93,11 @@ func (r *BrandService) Archive(ctx context.Context, id string, body BrandArchive
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s/archive", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s/archive", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -96,7 +108,11 @@ func (r *BrandService) UpdateImages(ctx context.Context, id string, opts ...opti
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("brands/%s/images", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("brands/%s/images", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, nil, &res, opts...)
 	return res, err
 }

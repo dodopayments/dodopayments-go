@@ -61,7 +61,11 @@ func (r *EntitlementService) Get(ctx context.Context, id string, query Entitleme
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -73,7 +77,11 @@ func (r *EntitlementService) Update(ctx context.Context, id string, body Entitle
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -109,7 +117,11 @@ func (r *EntitlementService) Delete(ctx context.Context, id string, opts ...opti
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("entitlements/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("entitlements/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }

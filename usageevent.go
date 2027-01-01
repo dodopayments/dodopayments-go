@@ -75,7 +75,11 @@ func (r *UsageEventService) Get(ctx context.Context, eventID string, opts ...opt
 		err = errors.New("missing required event_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("events/%s", eventID)
+	if eventID == "." || eventID == ".." {
+		err = errors.New(`invalid event_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("events/%s", url.PathEscape(eventID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
