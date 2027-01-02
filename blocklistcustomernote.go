@@ -104,7 +104,8 @@ func (r blockedCustomerNoteJSON) RawJSON() string {
 }
 
 type NoteRequestParam struct {
-	Text param.Field[string] `json:"text" api:"required"`
+	// The text of the note
+	Note param.Field[string] `json:"note" api:"required"`
 }
 
 func (r NoteRequestParam) MarshalJSON() (data []byte, err error) {
