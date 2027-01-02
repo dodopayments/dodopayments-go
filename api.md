@@ -302,7 +302,7 @@ Methods:
 
 Params Types:
 
-- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#BlocklistNoteRequestParam">BlocklistNoteRequestParam</a>
+- <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#BlockedCustomerNoteRequestParam">BlockedCustomerNoteRequestParam</a>
 - <a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go">dodopayments</a>.<a href="https://pkg.go.dev/github.com/dodopayments/dodopayments-go#NoteRequestParam">NoteRequestParam</a>
 
 Response Types:

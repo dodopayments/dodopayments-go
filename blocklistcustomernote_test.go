@@ -29,7 +29,7 @@ func TestBlocklistCustomerNoteNew(t *testing.T) {
 		context.TODO(),
 		"entry_id",
 		dodopayments.BlocklistCustomerNoteNewParams{
-			BlocklistNoteRequest: dodopayments.BlocklistNoteRequestParam{
+			BlockedCustomerNoteRequest: dodopayments.BlockedCustomerNoteRequestParam{
 				Note: dodopayments.F("x"),
 			},
 		},
@@ -60,7 +60,7 @@ func TestBlocklistCustomerNoteUpdate(t *testing.T) {
 		"entry_id",
 		"note_id",
 		dodopayments.BlocklistCustomerNoteUpdateParams{
-			BlocklistNoteRequest: dodopayments.BlocklistNoteRequestParam{
+			BlockedCustomerNoteRequest: dodopayments.BlockedCustomerNoteRequestParam{
 				Note: dodopayments.F("x"),
 			},
 		},
