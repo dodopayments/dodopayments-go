@@ -3,10 +3,12 @@
 package dodopayments_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -384,6 +386,28 @@ func TestWorkloadIdentitySubjectTokenRequestHasATimeLimit(t *testing.T) {
 				t.Error("the request has no time limit of 10 seconds or less")
 			}
 		})
+	}
+}
+
+func TestWorkloadIdentityTokensStayOutOfLogsAndDumps(t *testing.T) {
+	server := newWIFServer(t)
+	var logs bytes.Buffer
+	client := server.client(option.WithDebugLog(log.New(&logs, "", 0)))
+	if err := wifCall(client); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	server.checkExchanges(t)
+	if text := logs.String(); !strings.Contains(text, wifTokenPath) || strings.Contains(text, wifSubject) || strings.Contains(text, "access-1") {
+		t.Errorf("expected a log of the exchange without tokens, got:\n%s", text)
+	}
+
+	server.exchangeFail = true
+	var apierr *dodopayments.Error
+	if err := wifCall(server.client()); !errors.As(err, &apierr) {
+		t.Fatalf("expected an API error, got %v", err)
+	}
+	if dump := string(apierr.DumpRequest(true)); !strings.Contains(dump, wifProviderID) || strings.Contains(dump, wifSubject) {
+		t.Errorf("expected a dump of the exchange without the subject token, got:\n%s", dump)
 	}
 }
 

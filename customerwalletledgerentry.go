@@ -44,7 +44,11 @@ func (r *CustomerWalletLedgerEntryService) New(ctx context.Context, customerID s
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/wallets/ledger-entries", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/wallets/ledger-entries", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -57,7 +61,11 @@ func (r *CustomerWalletLedgerEntryService) List(ctx context.Context, customerID 
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/wallets/ledger-entries", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/wallets/ledger-entries", url.PathEscape(customerID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

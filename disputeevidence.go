@@ -45,11 +45,19 @@ func (r *DisputeEvidenceService) Get(ctx context.Context, disputeID string, evid
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if evidenceID == "" {
 		err = errors.New("missing required evidence_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s/evidences/%s", disputeID, evidenceID)
+	if evidenceID == "." || evidenceID == ".." {
+		err = errors.New(`invalid evidence_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/evidences/%s", url.PathEscape(disputeID), url.PathEscape(evidenceID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -63,7 +71,11 @@ func (r *DisputeEvidenceService) List(ctx context.Context, disputeID string, que
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s/evidences", disputeID)
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/evidences", url.PathEscape(disputeID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

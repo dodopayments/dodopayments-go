@@ -284,6 +284,11 @@ func shouldRetry(req *http.Request, res *http.Response) bool {
 		res.StatusCode >= http.StatusInternalServerError
 }
 
+// maxRetryAfter is the longest delay that the client takes from a response.
+const maxRetryAfter = 60 * time.Second
+
+// parseRetryAfterHeader returns the delay that the response asks for. It ignores a value that is not from 0 to
+// maxRetryAfter.
 func parseRetryAfterHeader(resp *http.Response) (time.Duration, bool) {
 	if resp == nil {
 		return 0, false
@@ -329,9 +334,13 @@ func parseRetryAfterHeader(resp *http.Response) (time.Duration, bool) {
 			continue
 		}
 		if retryAfter, err := strconv.ParseFloat(v, 64); err == nil {
-			return time.Duration(retryAfter * float64(retry.units)), true
+			// A number that is too large for a time.Duration must not be converted.
+			if retryAfter *= float64(retry.units); retryAfter >= 0 && retryAfter <= float64(maxRetryAfter) {
+				return time.Duration(retryAfter), true
+			}
+			continue
 		}
-		if d, ok := retry.custom(v); ok {
+		if d, ok := retry.custom(v); ok && d >= 0 && d <= maxRetryAfter {
 			return d, true
 		}
 	}
@@ -377,7 +386,7 @@ func (b *bodyWithTimeout) Close() error {
 func retryDelay(res *http.Response, retryCount int) time.Duration {
 	// If the backend tells us to wait a certain amount of time, use that value
 	if retryAfterDelay, ok := parseRetryAfterHeader(res); ok {
-		return max(0, retryAfterDelay)
+		return retryAfterDelay
 	}
 
 	maxDelay := 8 * time.Second
@@ -466,16 +475,25 @@ func (cfg *RequestConfig) Execute() (err error) {
 		if wiErr, ok := err.(*workloadIdentityError); ok {
 			return wiErr.err
 		}
-		if ctx != nil && ctx.Err() != nil {
-			return ctx.Err()
+		if ctx.Err() != nil {
+			if res != nil && res.Body != nil {
+				_ = res.Body.Close()
+			}
+			if err := cfg.Request.Context().Err(); err != nil {
+				return err
+			}
+			// Only the time of this attempt is over. If the API has answered, the answer decides about a retry.
+			err = ctx.Err()
 		}
 		if !shouldRetry(cfg.Request, res) || retryCount >= cfg.MaxRetries {
 			break
 		}
-		delay := retryDelay(res, retryCount)
-		if exchangeDelay, ok := workloadIdentityRetryAfter(err); ok {
-			delay = exchangeDelay
+		failed := res
+		if apiErr, ok := err.(*apierror.Error); ok {
+			// The token exchange failed, and the request was not sent.
+			failed = apiErr.Response
 		}
+		delay := retryDelay(failed, retryCount)
 
 		// Prepare next request and wait for the retry delay
 		if cfg.Request.GetBody != nil {
@@ -496,8 +514,8 @@ func (cfg *RequestConfig) Execute() (err error) {
 		}
 
 		select {
-		case <-ctx.Done():
-			return ctx.Err()
+		case <-cfg.Request.Context().Done():
+			return cfg.Request.Context().Err()
 		case <-time.After(delay):
 		}
 	}
@@ -615,6 +633,7 @@ func (cfg *RequestConfig) Clone(ctx context.Context) *RequestConfig {
 		Context:             ctx,
 		Request:             req,
 		BaseURL:             cfg.BaseURL,
+		CustomHTTPDoer:      cfg.CustomHTTPDoer,
 		HTTPClient:          cfg.HTTPClient,
 		Middlewares:         cfg.Middlewares,
 		BearerToken:         cfg.BearerToken,
