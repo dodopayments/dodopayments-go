@@ -9,6 +9,7 @@ import (
 
 	"github.com/dodopayments/dodopayments-go/internal"
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
+	"github.com/tidwall/gjson"
 )
 
 // Error represents an error that originates from the API, i.e. when a request is
@@ -17,8 +18,11 @@ import (
 type Error struct {
 	JSON       errorJSON `json:"-"`
 	StatusCode int
-	Request    *http.Request
-	Response   *http.Response
+	// Code is the code of the API error, for example "NOT_FOUND". It is empty if the
+	// response has no code.
+	Code     string
+	Request  *http.Request
+	Response *http.Response
 }
 
 // errorJSON contains the JSON metadata for the struct [Error]
@@ -27,12 +31,18 @@ type errorJSON struct {
 	ExtraFields map[string]apijson.Field
 }
 
-func (r *Error) UnmarshalJSON(data []byte) (err error) {
-	return apijson.UnmarshalRoot(data, r)
-}
-
 func (r errorJSON) RawJSON() string {
 	return r.raw
+}
+
+func (r *Error) UnmarshalJSON(data []byte) (err error) {
+	if err = apijson.UnmarshalRoot(data, r); err != nil {
+		return err
+	}
+	if code := gjson.Parse(r.JSON.ExtraFields["code"].Raw()); code.Type == gjson.String {
+		r.Code = code.String()
+	}
+	return nil
 }
 
 func (r *Error) Error() string {
