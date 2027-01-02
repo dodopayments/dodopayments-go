@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.134.0](https://github.com/dodopayments/dodopayments-go/compare/v1.133.3...v1.134.0) (2027-01-02)
+
+
+### Features
+
+* **api:** list, attach and detach the customers of a discount, with Discounts.Customers ([37e7d10](https://github.com/dodopayments/dodopayments-go/commit/37e7d108a16f7315e4cab008b4f17e06e5bf8325))
+* **client:** Error has a Code field with the error code of the API, for example NOT_FOUND. It is empty when the response has none ([37e7d10](https://github.com/dodopayments/dodopayments-go/commit/37e7d108a16f7315e4cab008b4f17e06e5bf8325))
+
+
+### Bug Fixes
+
+* **client:** the X-Stainless-Os header is correct on Windows ([37e7d10](https://github.com/dodopayments/dodopayments-go/commit/37e7d108a16f7315e4cab008b4f17e06e5bf8325))
+* **docs:** the samples in the README compile, and CI checks them ([37e7d10](https://github.com/dodopayments/dodopayments-go/commit/37e7d108a16f7315e4cab008b4f17e06e5bf8325))
+
 ## [1.133.3](https://github.com/dodopayments/dodopayments-go/compare/v1.133.2...v1.133.3) (2027-01-02)
 
 
