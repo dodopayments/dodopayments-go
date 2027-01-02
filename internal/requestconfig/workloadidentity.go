@@ -24,8 +24,6 @@ const (
 	workloadIdentityProviderIDEnv = "DODO_PAYMENTS_IDENTITY_PROVIDER_ID"
 	workloadIdentityAPIKeyEnv     = "DODO_PAYMENTS_API_KEY"
 	workloadIdentityRefreshWindow = 5 * time.Minute
-	// workloadIdentityMaxRetryAfter is the longest Retry-After that the client follows after a failed token exchange.
-	workloadIdentityMaxRetryAfter = 60 * time.Second
 	// subjectTokenTimeout is the time limit of one request for a subject token.
 	subjectTokenTimeout = 10 * time.Second
 )
@@ -69,17 +67,6 @@ type workloadIdentityError struct{ err error }
 
 func (e *workloadIdentityError) Error() string { return e.err.Error() }
 func (e *workloadIdentityError) Unwrap() error { return e.err }
-
-// workloadIdentityRetryAfter returns the delay that the response to a failed token exchange asks for. It ignores a
-// value that is not from 0 to 60 seconds. The request then uses its normal delay.
-func workloadIdentityRetryAfter(err error) (time.Duration, bool) {
-	var apiErr *apierror.Error
-	if !errors.As(err, &apiErr) {
-		return 0, false
-	}
-	delay, ok := parseRetryAfterHeader(apiErr.Response)
-	return delay, ok && delay >= 0 && delay <= workloadIdentityMaxRetryAfter
-}
 
 // WithWorkloadIdentityFromEnvironment marks the bearer token that the
 // environment supplies, and uses workload identity when the environment has an
