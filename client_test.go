@@ -360,6 +360,38 @@ func TestPathParametersStayInOneSegment(t *testing.T) {
 	}
 }
 
+func TestErrorCode(t *testing.T) {
+	for body, code := range map[string]string{
+		`{"code":"NOT_FOUND","message":"no such product"}`: "NOT_FOUND",
+		`{"error":"Unauthorized"}`:                         "",
+		`{"code":404}`:                                     "",
+		`{"code":null}`:                                    "",
+		`["code"]`:                                         "",
+		`"code"`:                                           "",
+		"Not found":                                        "",
+		"":                                                 "",
+	} {
+		client := dodopayments.NewClient(
+			option.WithBaseURL("https://api.example.com"),
+			option.WithHTTPClient(&http.Client{
+				Transport: &closureTransport{
+					fn: func(req *http.Request) (*http.Response, error) {
+						return &http.Response{StatusCode: http.StatusNotFound, Body: io.NopCloser(strings.NewReader(body))}, nil
+					},
+				},
+			}),
+		)
+		err := client.Get(context.Background(), "path", nil, nil)
+		var apierr *dodopayments.Error
+		if !errors.As(err, &apierr) {
+			t.Fatalf("%q: expected an API error, got %v", body, err)
+		}
+		if apierr.Code != code {
+			t.Errorf("%q: expected the code %q, got %q", body, code, apierr.Code)
+		}
+	}
+}
+
 func TestLogsAndDumpsHaveNoCredentials(t *testing.T) {
 	var logs bytes.Buffer
 	client := dodopayments.NewClient(
