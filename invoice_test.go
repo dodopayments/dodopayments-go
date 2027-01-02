@@ -243,9 +243,7 @@ func TestInvoiceAddNote(t *testing.T) {
 		context.TODO(),
 		"invoice_id",
 		dodopayments.InvoiceAddNoteParams{
-			NoteRequest: dodopayments.NoteRequestParam{
-				Text: dodopayments.F("text"),
-			},
+			Text: dodopayments.F("text"),
 		},
 	)
 	if err != nil {
