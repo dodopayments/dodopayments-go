@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 
 	"github.com/dodopayments/dodopayments-go/internal/apijson"
@@ -42,11 +43,19 @@ func (r *EntitlementFileService) Delete(ctx context.Context, id string, fileID s
 		err = errors.New("missing required id parameter")
 		return err
 	}
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
 	if fileID == "" {
 		err = errors.New("missing required file_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("entitlements/%s/files/%s", id, fileID)
+	if fileID == "." || fileID == ".." {
+		err = errors.New(`invalid file_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("entitlements/%s/files/%s", url.PathEscape(id), url.PathEscape(fileID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -58,7 +67,11 @@ func (r *EntitlementFileService) Upload(ctx context.Context, id string, opts ...
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("entitlements/%s/files", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("entitlements/%s/files", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }

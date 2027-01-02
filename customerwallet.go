@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"time"
 
@@ -42,7 +43,11 @@ func (r *CustomerWalletService) List(ctx context.Context, customerID string, opt
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("customers/%s/wallets", customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("customers/%s/wallets", url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

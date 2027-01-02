@@ -54,7 +54,11 @@ func (r *PayoutBreakupDetailService) List(ctx context.Context, payoutID string, 
 		err = errors.New("missing required payout_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payouts/%s/breakup/details", payoutID)
+	if payoutID == "." || payoutID == ".." {
+		err = errors.New(`invalid payout_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payouts/%s/breakup/details", url.PathEscape(payoutID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -93,7 +97,11 @@ func (r *PayoutBreakupDetailService) DownloadCsv(ctx context.Context, payoutID s
 		err = errors.New("missing required payout_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("payouts/%s/breakup/details/csv", payoutID)
+	if payoutID == "." || payoutID == ".." {
+		err = errors.New(`invalid payout_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("payouts/%s/breakup/details/csv", url.PathEscape(payoutID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, nil, opts...)
 	return err
 }
@@ -108,7 +116,11 @@ func (r *PayoutBreakupDetailService) DownloadXlsx(ctx context.Context, payoutID 
 		err = errors.New("missing required payout_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("payouts/%s/breakup/details/xlsx", payoutID)
+	if payoutID == "." || payoutID == ".." {
+		err = errors.New(`invalid payout_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("payouts/%s/breakup/details/xlsx", url.PathEscape(payoutID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

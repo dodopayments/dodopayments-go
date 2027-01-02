@@ -44,7 +44,19 @@ func (r *MeterTranslationService) Update(ctx context.Context, id string, locale 
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("meters/%s/translations/%v", id, locale)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	if locale == "" {
+		err = errors.New("missing required locale parameter")
+		return nil, err
+	}
+	if locale == "." || locale == ".." {
+		err = errors.New(`invalid locale parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("meters/%s/translations/%v", url.PathEscape(id), url.PathEscape(string(locale)))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }
@@ -56,7 +68,11 @@ func (r *MeterTranslationService) List(ctx context.Context, id string, query Met
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("meters/%s/translations", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("meters/%s/translations", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -69,7 +85,19 @@ func (r *MeterTranslationService) Delete(ctx context.Context, id string, locale 
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("meters/%s/translations/%v", id, locale)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	if locale == "" {
+		err = errors.New("missing required locale parameter")
+		return err
+	}
+	if locale == "." || locale == ".." {
+		err = errors.New(`invalid locale parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("meters/%s/translations/%v", url.PathEscape(id), url.PathEscape(string(locale)))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
