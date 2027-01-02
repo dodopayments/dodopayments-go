@@ -1326,10 +1326,8 @@ type Product struct {
 	// Available Addons for subscription products
 	Addons []string `json:"addons" api:"nullable"`
 	// Description of the product, optional.
-	Description string `json:"description" api:"nullable"`
-	// Digital-product-delivery payload, present on grants for `digital_files`
-	// entitlements. Each file carries a short-lived presigned download URL.
-	DigitalProductDelivery DigitalProductDelivery `json:"digital_product_delivery" api:"nullable"`
+	Description            string                        `json:"description" api:"nullable"`
+	DigitalProductDelivery ProductDigitalProductDelivery `json:"digital_product_delivery" api:"nullable"`
 	// URL of the product image, optional.
 	Image string `json:"image" api:"nullable"`
 	// Message sent upon license key activation, if applicable.
@@ -1391,6 +1389,62 @@ func (r *Product) UnmarshalJSON(data []byte) (err error) {
 }
 
 func (r productJSON) RawJSON() string {
+	return r.raw
+}
+
+type ProductDigitalProductDelivery struct {
+	// External URL to digital product
+	ExternalURL string `json:"external_url" api:"nullable"`
+	// Uploaded files of digital product
+	Files []ProductDigitalProductDeliveryFile `json:"files" api:"nullable"`
+	// Instructions to download and use the digital product
+	Instructions string                            `json:"instructions" api:"nullable"`
+	JSON         productDigitalProductDeliveryJSON `json:"-"`
+}
+
+// productDigitalProductDeliveryJSON contains the JSON metadata for the struct
+// [ProductDigitalProductDelivery]
+type productDigitalProductDeliveryJSON struct {
+	ExternalURL  apijson.Field
+	Files        apijson.Field
+	Instructions apijson.Field
+	raw          string
+	ExtraFields  map[string]apijson.Field
+}
+
+func (r *ProductDigitalProductDelivery) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productDigitalProductDeliveryJSON) RawJSON() string {
+	return r.raw
+}
+
+type ProductDigitalProductDeliveryFile struct {
+	// Identifier of the uploaded file
+	FileID string `json:"file_id" api:"required" format:"uuid"`
+	// Name of the uploaded file
+	FileName string `json:"file_name" api:"required"`
+	// URL for downloading the file
+	URL  string                                `json:"url" api:"required"`
+	JSON productDigitalProductDeliveryFileJSON `json:"-"`
+}
+
+// productDigitalProductDeliveryFileJSON contains the JSON metadata for the struct
+// [ProductDigitalProductDeliveryFile]
+type productDigitalProductDeliveryFileJSON struct {
+	FileID      apijson.Field
+	FileName    apijson.Field
+	URL         apijson.Field
+	raw         string
+	ExtraFields map[string]apijson.Field
+}
+
+func (r *ProductDigitalProductDeliveryFile) UnmarshalJSON(data []byte) (err error) {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+func (r productDigitalProductDeliveryFileJSON) RawJSON() string {
 	return r.raw
 }
 
