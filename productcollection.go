@@ -55,7 +55,11 @@ func (r *ProductCollectionService) Get(ctx context.Context, id string, query Pro
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("product-collections/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("product-collections/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -67,7 +71,11 @@ func (r *ProductCollectionService) Update(ctx context.Context, id string, body P
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, nil, opts...)
 	return err
 }
@@ -100,7 +108,11 @@ func (r *ProductCollectionService) Delete(ctx context.Context, id string, opts .
 		err = errors.New("missing required id parameter")
 		return err
 	}
-	path := fmt.Sprintf("product-collections/%s", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("product-collections/%s", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -111,7 +123,11 @@ func (r *ProductCollectionService) Unarchive(ctx context.Context, id string, opt
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("product-collections/%s/unarchive", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("product-collections/%s/unarchive", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -122,7 +138,11 @@ func (r *ProductCollectionService) UpdateImages(ctx context.Context, id string, 
 		err = errors.New("missing required id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("product-collections/%s/images", id)
+	if id == "." || id == ".." {
+		err = errors.New(`invalid id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("product-collections/%s/images", url.PathEscape(id))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPut, path, body, &res, opts...)
 	return res, err
 }

@@ -42,7 +42,11 @@ func (r *InvoicePaymentService) Get(ctx context.Context, paymentID string, query
 		err = errors.New("missing required payment_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("invoices/payments/%s", paymentID)
+	if paymentID == "." || paymentID == ".." {
+		err = errors.New(`invalid payment_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("invoices/payments/%s", url.PathEscape(paymentID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -54,7 +58,11 @@ func (r *InvoicePaymentService) GetPayout(ctx context.Context, payoutID string, 
 		err = errors.New("missing required payout_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("invoices/payouts/%s", payoutID)
+	if payoutID == "." || payoutID == ".." {
+		err = errors.New(`invalid payout_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("invoices/payouts/%s", url.PathEscape(payoutID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
@@ -66,7 +74,11 @@ func (r *InvoicePaymentService) GetRefund(ctx context.Context, refundID string, 
 		err = errors.New("missing required refund_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("invoices/refunds/%s", refundID)
+	if refundID == "." || refundID == ".." {
+		err = errors.New(`invalid refund_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("invoices/refunds/%s", url.PathEscape(refundID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, query, &res, opts...)
 	return res, err
 }
