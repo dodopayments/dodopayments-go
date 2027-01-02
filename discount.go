@@ -26,7 +26,8 @@ import (
 // automatically. You should not instantiate this service directly, and instead use
 // the [NewDiscountService] method instead.
 type DiscountService struct {
-	Options []option.RequestOption
+	Options   []option.RequestOption
+	Customers *DiscountCustomerService
 }
 
 // NewDiscountService generates a new service that applies the given options to
@@ -35,6 +36,7 @@ type DiscountService struct {
 func NewDiscountService(opts ...option.RequestOption) (r *DiscountService) {
 	r = &DiscountService{}
 	r.Options = opts
+	r.Customers = NewDiscountCustomerService(opts...)
 	return
 }
 
