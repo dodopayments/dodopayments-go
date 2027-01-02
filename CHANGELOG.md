@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.133.3](https://github.com/dodopayments/dodopayments-go/compare/v1.133.2...v1.133.3) (2027-01-02)
+
+
+### Bug Fixes
+
+* **client:** close the response body when the context is canceled while a middleware holds the response ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** escape path parameters, and return an error when one is empty, "." or "..". If you escape IDs yourself before you pass them, stop doing that ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** get each next page of a page number list with the context of the first call. Keep that context open until you have read the last page ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** hide credentials, license keys and the values of webhook headers in debug logs and in DumpRequest and DumpResponse ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** retry after a request timeout. option.WithRequestTimeout limits one attempt. To limit the whole call, use a context with a deadline ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** send the requests for all pages through a custom HTTP client ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **client:** use a Retry-After header only from 0 to 60 seconds, and the normal back-off otherwise ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **webhooks:** accept a signature header that a proxy split or folded, and header names in any casing ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+* **webhooks:** return nil from AsUnion for an unknown event type. Add a default case to a type switch on it ([9928782](https://github.com/dodopayments/dodopayments-go/commit/99287825026c0c2654d301b0b1a7dfbf0f898ca8))
+
 ## [1.133.2](https://github.com/dodopayments/dodopayments-go/compare/v1.133.1...v1.133.2) (2027-01-01)
 
 
