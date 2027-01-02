@@ -1,14 +1,5 @@
 # Changelog
 
-## [1.134.1](https://github.com/dodopayments/dodopayments-go/compare/v1.134.0...v1.134.1) (2027-01-02)
-
-
-### Bug Fixes
-
-* **api:** Blocklist.Customers.Notes.New and Update take a BlockedCustomerNoteRequestParam with Note. Before, they took a NoteRequestParam with Text, and the API refused each request with a 422 ([ef4f679](https://github.com/dodopayments/dodopayments-go/commit/ef4f679d2753d528e59ee32fee43a5a74683cc5d))
-* **api:** DigitalProductDelivery of a product has the type ProductDigitalDelivery, with the fields that the API sends: FileName and URL of each file, and Files can be null. Before, it had the fields of an entitlement grant ([ef4f679](https://github.com/dodopayments/dodopayments-go/commit/ef4f679d2753d528e59ee32fee43a5a74683cc5d))
-* **api:** the fields of blocklist notes and of the digital delivery of a product ([c5d5b4b](https://github.com/dodopayments/dodopayments-go/commit/c5d5b4b4c1ca0b40c793a38878b68eceedf2f32f))
-
 ## [1.134.0](https://github.com/dodopayments/dodopayments-go/compare/v1.133.3...v1.134.0) (2027-01-02)
 
 
