@@ -30,7 +30,7 @@ Or to pin the version:
 <!-- x-release-please-start-version -->
 
 ```sh
-go get -u 'github.com/dodopayments/dodopayments-go@v1.133.3'
+go get -u 'github.com/dodopayments/dodopayments-go@v1.134.0'
 ```
 
 <!-- x-release-please-end -->
@@ -209,6 +209,7 @@ When the API returns a non-success status code, we return an error with type
 `*dodopayments.Error`. This contains the `StatusCode`, `*http.Request`, and
 `*http.Response` values of the request, as well as the JSON of the error body
 (much like other response objects in the SDK).
+Its `Code` is the code of the API error, for example `NOT_FOUND`. It is empty if the response has no code.
 
 To handle errors, we recommend that you use the `errors.As` pattern:
 
@@ -224,6 +225,7 @@ _, err := client.CheckoutSessions.New(context.TODO(), dodopayments.CheckoutSessi
 if err != nil {
 	var apierr *dodopayments.Error
 	if errors.As(err, &apierr) {
+		println(apierr.Code)                       // Prints the code of the API error, for example NOT_FOUND
 		println(string(apierr.DumpRequest(true)))  // Prints the serialized HTTP request
 		println(string(apierr.DumpResponse(true))) // Prints the serialized HTTP response
 	}
@@ -236,7 +238,7 @@ if HTTP transport fails, you might receive `*url.Error` wrapping `*net.OpError`.
 
 ### Timeouts
 
-Requests do not time out by default; use context to configure a timeout for a request lifecycle.
+By default, a request fails if the response headers do not arrive in 10 minutes. There is no other time limit; use context to configure a timeout for a request lifecycle.
 
 Note that if a request is [retried](#retries), the context timeout does not start over.
 To set a per-retry timeout, use `option.WithRequestTimeout()`.
@@ -353,13 +355,13 @@ var (
 )
 err := client.Post(context.Background(), "/unspecified", params, &result)
 if err != nil {
-    …
+    panic(err.Error())
 }
 ```
 
 #### Undocumented request params
 
-To make requests using undocumented parameters, you may use either the `option.WithQuerySet()`
+To make requests using undocumented parameters, you may use either the `option.WithQuery()`
 or the `option.WithJSONSet()` methods.
 
 ```go
@@ -378,7 +380,7 @@ To access undocumented response properties, you may either access the raw JSON o
 with `result.JSON.RawJSON()`, or get the raw JSON of a particular field on the result with
 `result.JSON.Foo.Raw()`.
 
-Any fields that are not present on the response struct will be saved and can be accessed by `result.JSON.ExtraFields()` which returns the extra fields as a `map[string]Field`.
+Any fields that are not present on the response struct will be saved and can be accessed in `result.JSON.ExtraFields`, which is a `map[string]Field`.
 
 ### Workload identity
 
@@ -407,23 +409,21 @@ We provide `option.WithMiddleware` which applies the given
 middleware to requests.
 
 ```go
-func Logger(req *http.Request, next option.MiddlewareNext) (res *http.Response, err error) {
+logger := func(req *http.Request, next option.MiddlewareNext) (*http.Response, error) {
 	// Before the request
 	start := time.Now()
-	LogReq(req)
 
 	// Forward the request to the next handler
-	res, err = next(req)
+	res, err := next(req)
 
 	// Handle stuff after the request
-	end := time.Now()
-	LogRes(res, err, start - end)
+	log.Printf("%s %s took %s", req.Method, req.URL, time.Since(start))
 
-    return res, err
+	return res, err
 }
 
 client := dodopayments.NewClient(
-	option.WithMiddleware(Logger),
+	option.WithMiddleware(logger),
 )
 ```
 
