@@ -1783,11 +1783,11 @@ type InvoiceDeleteParams struct {
 }
 
 type InvoiceAddNoteParams struct {
-	Text param.Field[string] `json:"text" api:"required"`
+	NoteRequest NoteRequestParam `json:"note_request" api:"required"`
 }
 
 func (r InvoiceAddNoteParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalRoot(r)
+	return apijson.MarshalRoot(r.NoteRequest)
 }
 
 type InvoiceFinalizeParams struct {
