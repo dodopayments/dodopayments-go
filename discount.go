@@ -54,7 +54,11 @@ func (r *DiscountService) Get(ctx context.Context, discountID string, opts ...op
 		err = errors.New("missing required discount_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("discounts/%s", discountID)
+	if discountID == "." || discountID == ".." {
+		err = errors.New(`invalid discount_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("discounts/%s", url.PathEscape(discountID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -66,7 +70,11 @@ func (r *DiscountService) Update(ctx context.Context, discountID string, body Di
 		err = errors.New("missing required discount_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("discounts/%s", discountID)
+	if discountID == "." || discountID == ".." {
+		err = errors.New(`invalid discount_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("discounts/%s", url.PathEscape(discountID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPatch, path, body, &res, opts...)
 	return res, err
 }
@@ -102,7 +110,11 @@ func (r *DiscountService) Delete(ctx context.Context, discountID string, opts ..
 		err = errors.New("missing required discount_id parameter")
 		return err
 	}
-	path := fmt.Sprintf("discounts/%s", discountID)
+	if discountID == "." || discountID == ".." {
+		err = errors.New(`invalid discount_id parameter: it must not be "." or ".."`)
+		return err
+	}
+	path := fmt.Sprintf("discounts/%s", url.PathEscape(discountID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodDelete, path, nil, nil, opts...)
 	return err
 }
@@ -116,7 +128,11 @@ func (r *DiscountService) GetByCode(ctx context.Context, code string, opts ...op
 		err = errors.New("missing required code parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("discounts/code/%s", code)
+	if code == "." || code == ".." {
+		err = errors.New(`invalid code parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("discounts/code/%s", url.PathEscape(code))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -128,7 +144,11 @@ func (r *DiscountService) GetReservations(ctx context.Context, discountID string
 		err = errors.New("missing required discount_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("discounts/%s/reservations", discountID)
+	if discountID == "." || discountID == ".." {
+		err = errors.New(`invalid discount_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("discounts/%s/reservations", url.PathEscape(discountID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }

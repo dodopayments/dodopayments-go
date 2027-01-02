@@ -61,11 +61,19 @@ func (r *CreditEntitlementBalanceService) Get(ctx context.Context, creditEntitle
 		err = errors.New("missing required credit_entitlement_id parameter")
 		return nil, err
 	}
+	if creditEntitlementID == "." || creditEntitlementID == ".." {
+		err = errors.New(`invalid credit_entitlement_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if customerID == "" {
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/balances/%s", creditEntitlementID, customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/balances/%s", url.PathEscape(creditEntitlementID), url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -100,7 +108,11 @@ func (r *CreditEntitlementBalanceService) List(ctx context.Context, creditEntitl
 		err = errors.New("missing required credit_entitlement_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/balances", creditEntitlementID)
+	if creditEntitlementID == "." || creditEntitlementID == ".." {
+		err = errors.New(`invalid credit_entitlement_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/balances", url.PathEscape(creditEntitlementID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -173,11 +185,19 @@ func (r *CreditEntitlementBalanceService) NewLedgerEntry(ctx context.Context, cr
 		err = errors.New("missing required credit_entitlement_id parameter")
 		return nil, err
 	}
+	if creditEntitlementID == "." || creditEntitlementID == ".." {
+		err = errors.New(`invalid credit_entitlement_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if customerID == "" {
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/ledger-entries", creditEntitlementID, customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/ledger-entries", url.PathEscape(creditEntitlementID), url.PathEscape(customerID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
@@ -212,11 +232,19 @@ func (r *CreditEntitlementBalanceService) ListGrants(ctx context.Context, credit
 		err = errors.New("missing required credit_entitlement_id parameter")
 		return nil, err
 	}
+	if creditEntitlementID == "." || creditEntitlementID == ".." {
+		err = errors.New(`invalid credit_entitlement_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if customerID == "" {
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/grants", creditEntitlementID, customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/grants", url.PathEscape(creditEntitlementID), url.PathEscape(customerID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err
@@ -287,11 +315,19 @@ func (r *CreditEntitlementBalanceService) ListLedger(ctx context.Context, credit
 		err = errors.New("missing required credit_entitlement_id parameter")
 		return nil, err
 	}
+	if creditEntitlementID == "." || creditEntitlementID == ".." {
+		err = errors.New(`invalid credit_entitlement_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
 	if customerID == "" {
 		err = errors.New("missing required customer_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/ledger", creditEntitlementID, customerID)
+	if customerID == "." || customerID == ".." {
+		err = errors.New(`invalid customer_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("credit-entitlements/%s/balances/%s/ledger", url.PathEscape(creditEntitlementID), url.PathEscape(customerID))
 	cfg, err := requestconfig.NewRequestConfig(ctx, http.MethodGet, path, query, &res, opts...)
 	if err != nil {
 		return nil, err

@@ -48,7 +48,11 @@ func (r *DisputeService) Get(ctx context.Context, disputeID string, opts ...opti
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s", disputeID)
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s", url.PathEscape(disputeID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodGet, path, nil, &res, opts...)
 	return res, err
 }
@@ -81,7 +85,11 @@ func (r *DisputeService) Accept(ctx context.Context, disputeID string, opts ...o
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s/accept", disputeID)
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/accept", url.PathEscape(disputeID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, nil, &res, opts...)
 	return res, err
 }
@@ -95,7 +103,11 @@ func (r *DisputeService) Challenge(ctx context.Context, disputeID string, body D
 		err = errors.New("missing required dispute_id parameter")
 		return nil, err
 	}
-	path := fmt.Sprintf("disputes/%s/challenge", disputeID)
+	if disputeID == "." || disputeID == ".." {
+		err = errors.New(`invalid dispute_id parameter: it must not be "." or ".."`)
+		return nil, err
+	}
+	path := fmt.Sprintf("disputes/%s/challenge", url.PathEscape(disputeID))
 	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
 	return res, err
 }
