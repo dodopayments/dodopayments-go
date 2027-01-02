@@ -103,6 +103,15 @@ func (r blockedCustomerNoteJSON) RawJSON() string {
 	return r.raw
 }
 
+type BlocklistNoteRequestParam struct {
+	// The text of the note
+	Note param.Field[string] `json:"note" api:"required"`
+}
+
+func (r BlocklistNoteRequestParam) MarshalJSON() (data []byte, err error) {
+	return apijson.MarshalRoot(r)
+}
+
 type NoteRequestParam struct {
 	Text param.Field[string] `json:"text" api:"required"`
 }
@@ -112,17 +121,17 @@ func (r NoteRequestParam) MarshalJSON() (data []byte, err error) {
 }
 
 type BlocklistCustomerNoteNewParams struct {
-	NoteRequest NoteRequestParam `json:"note_request" api:"required"`
+	BlocklistNoteRequest BlocklistNoteRequestParam `json:"blocklist_note_request" api:"required"`
 }
 
 func (r BlocklistCustomerNoteNewParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalRoot(r.NoteRequest)
+	return apijson.MarshalRoot(r.BlocklistNoteRequest)
 }
 
 type BlocklistCustomerNoteUpdateParams struct {
-	NoteRequest NoteRequestParam `json:"note_request" api:"required"`
+	BlocklistNoteRequest BlocklistNoteRequestParam `json:"blocklist_note_request" api:"required"`
 }
 
 func (r BlocklistCustomerNoteUpdateParams) MarshalJSON() (data []byte, err error) {
-	return apijson.MarshalRoot(r.NoteRequest)
+	return apijson.MarshalRoot(r.BlocklistNoteRequest)
 }
